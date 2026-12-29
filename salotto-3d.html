@@ -8,17 +8,35 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#e4e1da;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#2b2824;-webkit-user-select:none;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.tag{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));max-width:calc(100% - 130px);background:rgba(251,249,245,.9);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#5d574f}
+.tag{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));max-width:calc(100% - 180px);background:rgba(251,249,245,.9);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#5d574f}
 .tag b{display:block;font-size:14px;font-weight:600;color:#2b2824}
 .idx,button{border:0;border-radius:999px;padding:10px 15px;font:inherit;font-size:14px;line-height:1;background:rgba(251,249,245,.93);color:#2b2824;text-decoration:none;cursor:pointer}
 .idx{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top))}
 button{flex:0 0 auto}
 button.on{background:#34302b;color:#f7f3ec}
+.idx{top:calc(54px + env(safe-area-inset-top))}
+#bHome{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top))}
+.tag #gap{display:block;color:#2b2824;margin-bottom:2px}
+.tag,#bHome,#bIndex,.bar,#info{transition:opacity .4s ease}
+body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
+#home{position:fixed;inset:0;z-index:5;background:#e9e6e0;overflow-y:auto}
+#home[hidden]{display:none}
+.h-in{max-width:780px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px 30px}
+.h-in .idx{position:static;display:inline-block;margin-bottom:18px}
+.h-in h1{font-size:25px;font-weight:650;margin:0 0 6px}
+.h-in p{margin:0 0 20px;font-size:14.5px;line-height:1.45;color:#5d574f}
+.cards{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:640px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:flex;flex-direction:column;gap:12px;width:100%;padding:14px;border-radius:16px;text-align:left;line-height:1.3;background:#fbf9f5}
+.card svg{display:block;width:100%;height:auto;border-radius:10px;background:#f0ede7}
+.card b{display:block;font-size:17px;margin-bottom:4px}
+.card .d{display:block;font-size:13.5px;line-height:1.45;color:#5d574f}
+.card .go{align-self:flex-start;background:#34302b;color:#f7f3ec;border-radius:999px;padding:9px 14px;font-size:13.5px}
 .idx:focus-visible,button:focus-visible{outline:2px solid #34302b;outline-offset:2px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
-#info{position:fixed;left:12px;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));max-width:380px;background:rgba(251,249,245,.96);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;color:#5d574f}
+#info{position:fixed;left:12px;right:12px;bottom:calc(158px + env(safe-area-inset-bottom));max-width:380px;background:rgba(251,249,245,.96);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;color:#5d574f}
 #info[hidden]{display:none}
 #info b{display:block;font-size:15px;font-weight:600;color:#2b2824;margin-bottom:2px}
 #load{position:fixed;left:0;right:0;top:45%;text-align:center;font-size:15px;color:#5d574f;padding:24px}
@@ -27,21 +45,37 @@ button.on{background:#34302b;color:#f7f3ec}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="tag"><b id="title">Salotto</b>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
+<div class="tag"><b id="title">Salotto</b><span id="gap"></span>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
+<button id="bHome">Cambia salotto</button>
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
 <div id="info" hidden><b id="it"></b><span id="is"></span></div>
 <div class="bar">
   <div class="row" id="views">
     <button data-v="insieme" class="on">Insieme</button>
+    <button data-v="camino">Camino</button>
     <button data-v="porta">Porta</button>
     <button data-v="finestra">Finestra</button>
-    <button data-v="ingresso">Ingresso</button>
     <button data-v="pianta">Pianta</button>
     <button data-v="d3">Vista 3D</button>
+  </div>
+  <div class="row" id="cfgs">
+    <button data-cfg="1" class="on">Config. 1</button>
+    <button data-cfg="2">Config. 2</button>
+    <button id="bDxf">Scarica DXF</button>
+    <button id="bPlanQuota">Pianta con quota</button>
   </div>
   <div class="row">
     <button id="bDoor">Apri porta</button>
     <button id="bWin">Apri finestra</button>
+    <button id="bNight">Luce serale</button>
+  </div>
+</div>
+<div id="home">
+  <div class="h-in">
+    <a class="idx" href="index.html">← Indice</a>
+    <h1>Il salotto</h1>
+    <p>Scegli la configurazione da aprire nel modello 3D. Puoi cambiarla in qualsiasi momento.</p>
+    <div class="cards" id="cards"></div>
   </div>
 </div>
 <div id="load">Carico il motore 3D…</div>
@@ -56,8 +90,13 @@ button.on{background:#34302b;color:#f7f3ec}
    ================================================================== */
 const L=4.00;                              /* lato della stanza quadrata */
 const H=2.70;                              /* altezza del soffitto */
-const DOOR={w:0.80,h:2.10,off:0};          /* off: spostamento dal centro della parete, verso destra */
-const WIN={w:1.20,h:1.40,sill:0.90,off:0}; /* off: spostamento dal centro della parete, allontanandosi dalla porta */
+const DOOR={w:1.20,h:2.10,toCorner:2.20};          /* due ante; distanza dall'angolo porta-finestra */
+const WIN={w:1.20,h:1.40,sill:0.90,toCorner:2.50};  /* due ante; distanza dallo stesso angolo */
+DOOR.off=L/2-DOOR.toCorner-DOOR.w/2;                /* centro sulla parete, verso destra */
+WIN.off=-L/2+WIN.toCorner+WIN.w/2;                  /* centro sulla parete, allontanandosi dalla porta */
+const FIRE=[0.80,1.00];                             /* larghezza del fronte del caminetto: config. 1 e 2 */
+const RET=0.25;                                     /* fianchi del caminetto, perpendicolari alle pareti */
+const side=f=>RET+f/Math.SQRT2;                     /* ingombro del caminetto su ciascuna parete */
 const TW=0.25,TD=0.12;                     /* spessore dei muri: finestra e altri, porta */
 
 const $=id=>document.getElementById(id);
@@ -83,16 +122,39 @@ const camera=new THREE.PerspectiveCamera(60,1,0.05,60);
 
 /* ---------- materiali ---------- */
 const std=(color,roughness,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness},o));
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const aniso=8;
+const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+function grain(g,w,h,amt){const id=g.getImageData(0,0,w,h),d=id.data;for(let p=0;p<d.length;p+=4){const n=(Math.random()-0.5)*amt;d[p]+=n;d[p+1]+=n;d[p+2]+=n;}g.putImageData(id,0,0);}
+function joints(g,w,h,cols,rows,col,gw){g.fillStyle=col;for(let i=0;i<=cols;i++)g.fillRect(i*w/cols-gw/2,0,gw,h);for(let j=0;j<=rows;j++)g.fillRect(0,j*h/rows-gw/2,w,gw);}
+function toTex(c,mw,mh,srgb){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;t.repeat.set(1/mw,1/mh);return t;}
+function cementTex(o){
+  const pxm=853.333,w=Math.round(o.mw*pxm),h=Math.round(o.mh*pxm),c=mkC(w,h),g=c.getContext('2d');
+  const cols=Math.round(o.mw/1.2),rows=Math.round(o.mh/0.6),tw=w/cols,th=h/rows;seed=o.seed;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const v=Math.round((rnd()-0.5)*o.tv);g.fillStyle='rgb('+(o.base[0]+v)+','+(o.base[1]+v)+','+(o.base[2]+v)+')';g.fillRect(i*tw,j*th,tw,th);}
+  const n=Math.round(900*w*h/(2048*2048));
+  for(let k=0;k<n;k++){
+    const x=rnd()*w,y=rnd()*h,r=15+rnd()*150,l=rnd()>0.5,a=(0.02+rnd()*o.blot).toFixed(3);
+    const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+(l?o.lt:o.dk)+','+a+')');q.addColorStop(1,'rgba('+(l?o.lt:o.dk)+',0)');
+    g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);
+  }
+  g.lineWidth=1;const ns=Math.round(14000*w*h/(2048*2048));
+  for(let k=0;k<ns;k++){
+    const x=rnd()*w,y=rnd()*h,len=8+rnd()*70,an=(rnd()-0.5)*(o.brush?0.12:0.5);
+    g.strokeStyle=rnd()>0.5?'rgba('+o.lt+',0.07)':'rgba('+o.dk+',0.055)';
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*len,y+Math.sin(an)*len);g.stroke();
+  }
+  grain(g,w,h,12);
+  joints(g,w,h,cols,rows,o.grout,2.2);
+  return toTex(c,o.mw,o.mh);
+}
+/* stesso gres a pavimento dei bagni: Mirage Glocal GC07 SP Sugar, 60 x 120 */
 function floorTexture(){
-  const n=512,c=document.createElement('canvas');c.width=c.height=n;
-  const g=c.getContext('2d');g.fillStyle='#c3bcb0';g.fillRect(0,0,n,n);
-  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<500;i++){g.fillStyle=r()<0.5?'rgba(255,255,255,.035)':'rgba(80,70,60,.025)';const d=8+r()*30;g.beginPath();g.arc(r()*n,r()*n,d,0,7);g.fill();}
-  g.strokeStyle='#9d968b';g.lineWidth=3;g.strokeRect(0,0,n,n);
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(L/0.6,L/0.6);
+  const t=cementTex({mw:2.4,mh:2.4,base:[234,231,224],lt:'255,254,251',dk:'160,155,146',grout:'rgb(204,200,192)',tv:6,blot:0.04,brush:true,seed:23});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(L/2.4,L/2.4);
   t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
 }
-const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xffffff,0.7,{map:floorTexture()});
+const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xe6e3dd,0.64,{map:floorTexture()});
 const mWhite=std(0xfbfaf7,0.5),mMetal=std(0x9b968e,0.35,{metalness:0.7}),mDoor=std(0xc49a6c,0.6);
 const mGlass=std(0xcfe3ea,0.1,{transparent:true,opacity:0.22,depthWrite:false});
 
@@ -124,9 +186,9 @@ function reveal(g,[a,b,c,d],t,withSill){
 
 /* ---------- stanza ---------- */
 const iWall=['Parete','Lunga '+cm(L)+' cm, alta '+cm(H)+' cm (misure provvisorie)'];
-const iFloor=['Pavimento','Stanza quadrata '+cm(L)+' × '+cm(L)+' cm (misure provvisorie)'];
-const iDoor=['Porta','A battente, '+cm(DOOR.w)+' × '+cm(DOOR.h)+' cm (misure provvisorie)'];
-const iWin=['Finestra','A due ante, '+cm(WIN.w)+' × '+cm(WIN.h)+' cm, davanzale a '+cm(WIN.sill)+' cm (misure provvisorie)'];
+const iFloor=['Mirage Glocal GC07 SP Sugar, spazzolato','Gres effetto cemento 60 × 120 cm, lo stesso dei bagni. Stanza '+cm(L)+' × '+cm(L)+' cm (lato provvisorio)'];
+const iDoor=['Porta','A due ante, '+cm(DOOR.w)+' × '+cm(DOOR.h)+' cm, a '+cm(DOOR.toCorner)+' cm dall\u2019angolo con la parete della finestra (altezza provvisoria)'];
+const iWin=['Finestra','A due ante, '+cm(WIN.w)+' × '+cm(WIN.h)+' cm, davanzale a '+cm(WIN.sill)+' cm, a '+cm(WIN.toCorner)+' cm dall\u2019angolo con la parete della porta (altezze provvisorie)'];
 const floor=add(scene,new THREE.PlaneGeometry(L,L),mFloor,0,0,0,iFloor);floor.rotation.x=-Math.PI/2;
 const ceil=add(scene,new THREE.PlaneGeometry(L,L),mCeil,0,H,0);ceil.rotation.x=Math.PI/2;
 
@@ -142,18 +204,23 @@ add(gDoor,new THREE.PlaneGeometry(DOOR.w,DOOR.h),new THREE.MeshBasicMaterial({co
 const CF=0.07;                             /* coprifilo */
 for(const s of [-1,1])box(gDoor,CF,DOOR.h+CF,0.015,mWhite,DOOR.off+s*(DOOR.w+CF)/2,(DOOR.h+CF)/2,0.0075,iDoor);
 box(gDoor,DOOR.w,CF,0.015,mWhite,DOOR.off,DOOR.h+CF/2,0.0075,iDoor);
-const leaf=new THREE.Group();leaf.position.set(dh[0],0,0);gDoor.add(leaf);
-box(leaf,DOOR.w-0.006,DOOR.h-0.01,0.04,mDoor,DOOR.w/2,DOOR.h/2,-0.02,iDoor);
-for(const z of [0.025,-0.065]){
-  box(leaf,0.045,0.045,0.01,mMetal,DOOR.w-0.06,1.02,z<0?-0.045:0.005,iDoor);
-  box(leaf,0.13,0.018,0.018,mMetal,DOOR.w-0.105,1.02,z<0?-0.085:0.045,iDoor);
-  box(leaf,0.018,0.018,0.04,mMetal,DOOR.w-0.05,1.02,z<0?-0.065:0.025,iDoor);
-}
+const leaves=[-1,1].map(s=>{                        /* s=-1 anta sinistra, +1 destra */
+  const g=new THREE.Group();g.position.set(DOOR.off+s*DOOR.w/2,0,0);gDoor.add(g);
+  const w=DOOR.w/2,hx=-s*(w-0.06);
+  box(g,w-0.005,DOOR.h-0.01,0.04,mDoor,-s*w/2,DOOR.h/2,-0.02,iDoor);
+  for(const z of [0.005,-0.045]){
+    box(g,0.045,0.045,0.01,mMetal,hx,1.02,z,iDoor);
+    box(g,0.11,0.018,0.018,mMetal,hx+s*0.04,1.02,z<0?-0.085:0.045,iDoor);
+    box(g,0.018,0.018,0.04,mMetal,hx,1.02,z<0?-0.065:0.025,iDoor);
+  }
+  return {g,s};
+});
 
 /* ---------- finestra: due ante che si aprono verso l'interno ---------- */
 reveal(gWin,wh,TW,true);
+const mSky=new THREE.MeshBasicMaterial({color:0xdcebf3});
 const FZ=-0.10,WY=WIN.sill+WIN.h/2,FR=0.05;
-add(gWin,new THREE.PlaneGeometry(WIN.w,WIN.h),new THREE.MeshBasicMaterial({color:0xdcebf3}),WIN.off,WY,-TW);
+add(gWin,new THREE.PlaneGeometry(WIN.w,WIN.h),mSky,WIN.off,WY,-TW);
 box(gWin,WIN.w+0.10,0.03,TW-0.08,mWhite,WIN.off,WIN.sill+0.001,-0.055,iWin);
 for(const s of [-1,1]){
   box(gWin,FR,WIN.h,0.06,mWhite,WIN.off+s*(WIN.w-FR)/2,WY,FZ-0.03,iWin);
@@ -169,9 +236,37 @@ const sashes=[-1,1].map(s=>{
   return {g,s};
 });
 
+/* ---------- caminetto ad angolo, fra la parete della porta e quella della finestra ---------- */
+const mStone=std(0x8f8a82,0.8),mDark=std(0x1d1b19,0.4),mFire=new THREE.MeshBasicMaterial({color:0xff9a2e}),mEmber=new THREE.MeshBasicMaterial({color:0xffd166});
+const footprint=a=>[[M,-M],[M-a,-M],[M-a,-M+RET],[M-RET,-M+a],[M,-M+a]];
+function prism(p,a,y0,y1,mat,info){
+  const sh=new THREE.Shape(footprint(a).map(q=>new THREE.Vector2(q[0],-q[1])));
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});geo.rotateX(-Math.PI/2);
+  const m=add(p,geo,mat,0,y0,0,info);m.castShadow=true;m.userData.high=y0>1.1;
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x6f6a62}));e.position.y=y0;e.raycast=()=>{};e.userData.high=m.userData.high;p.add(e);
+}
+const fires=FIRE.map(f=>{
+  const g=new THREE.Group();scene.add(g);const a=side(f);
+  const info=['Caminetto ad angolo, fronte '+cm(f)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(RET)+' cm. Base in pietra, bocca del fuoco con vetro, mensola a 116 cm e cappa fino al soffitto. Forma indicativa'];
+  prism(g,a,0,0.40,mStone,info);
+  prism(g,a,0.40,1.10,mWall,info);
+  prism(g,a+0.04,1.10,1.16,mStone,info);
+  prism(g,a-0.08,1.16,H,mWall,info);
+  const front=new THREE.Group();front.position.set(M-(a+RET)/2,0,-M+(a+RET)/2);front.rotation.y=-Math.PI/4;g.add(front);
+  box(front,f-0.14,0.56,0.012,mMetal,0,0.73,0.006,info);
+  box(front,f-0.20,0.50,0.012,mDark,0,0.73,0.010,info);
+  for(const [x,h,mat] of [[-0.11,0.14,mFire],[0,0.23,mFire],[0.11,0.16,mFire],[-0.02,0.12,mEmber],[0.06,0.09,mEmber]]){
+    const t=new THREE.Mesh(new THREE.ConeGeometry(0.055,h,3),mat);t.scale.z=0.1;t.position.set(x*f,0.53+h/2,mat===mEmber?0.024:0.019);front.add(t);
+  }
+  box(front,f*0.5,0.035,0.012,mStone,0,0.515,0.022,info);
+  return g;
+});
+const glow=new THREE.PointLight(0xff8a2a,0.35,3,2);scene.add(glow);
+const lamp=new THREE.PointLight(0xffe3bd,0,9,1.6);lamp.position.set(0,H-0.35,0);scene.add(lamp);
+
 /* ---------- luce: il sole entra solo dalla finestra ----------
    Le ombre le fanno sagome invisibili, così restano uguali anche quando una parete viene nascosta. */
-scene.add(new THREE.HemisphereLight(0xffffff,0xd8d0c4,0.66));
+const hemi=new THREE.HemisphereLight(0xffffff,0xd8d0c4,0.66);scene.add(hemi);
 const fill=new THREE.DirectionalLight(0xffffff,0.16);fill.position.set(-3,2,5);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1dc,0.55);
 sun.position.set(6,5.2,1.6);sun.target.position.set(0,0.6,0);sun.castShadow=true;
@@ -193,7 +288,8 @@ rect(-E,-M-TD,dh[0],-M,mCut);rect(dh[2],-M-TD,E,-M,mCut);
 rect(-E,M,E,E,mCut);rect(-E,-M,-M,M,mCut);
 rect(M,-M,E,wh[0],mCut);rect(M,wh[2],E,M,mCut);rect(M+0.10,wh[0],M+0.15,wh[2],mPane);
 const line=(parent,pts)=>parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(p[0],0.02,p[1]))),mLine));
-line(plan,Array.from({length:25},(_,i)=>{const a=i/24*Math.PI/2;return [dh[0]+DOOR.w*Math.cos(a),-M+DOOR.w*Math.sin(a)];}).concat([[dh[0],-M]]));
+for(const s of [-1,1]){const x=DOOR.off+s*DOOR.w/2,r=DOOR.w/2;
+  line(plan,Array.from({length:25},(_,i)=>{const t=i/24*Math.PI/2;return [x-s*r*Math.cos(t),-M+r*Math.sin(t)];}).concat([[x,-M]]));}
 function label(text,x,z){
   const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
   g.font='600 60px sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -207,18 +303,19 @@ function dim(x0,z0,x1,z1){                 /* quota orizzontale o verticale */
   label(cm(Math.hypot(x1-x0,z1-z0)),(x0+x1)/2,(z0+z1)/2);
 }
 dim(-M,M-0.35,M,M-0.35);dim(-M+0.40,-M,-M+0.40,M);
-dim(dh[0],-M-0.40,dh[2],-M-0.40);dim(E+0.25,wh[0],E+0.25,wh[2]);
+dim(dh[0],-M-0.40,dh[2],-M-0.40);dim(dh[2],-M-0.40,M,-M-0.40);
+dim(E+0.25,-M,E+0.25,wh[0]);dim(E+0.25,wh[0],E+0.25,wh[2]);
 
 /* ---------- viste: 'in' guarda attorno da un punto, 'out' ruota attorno alla stanza ---------- */
 const VIEWS={
-  insieme:{t:'Porta e finestra',p:[-M+0.35,1.60,M-0.35],a:[M*0.55,1.15,-M]},
-  porta:{t:'Porta',p:[DOOR.off,1.60,M-0.40],a:[DOOR.off,1.20,-M]},
-  finestra:{t:'Finestra',p:[-M+0.40,1.60,WIN.off],a:[M,1.40,WIN.off]},
-  ingresso:{t:"Dall'ingresso",p:[DOOR.off,1.60,-M+0.25],a:[0,1.15,M]},
-  pianta:{t:'Pianta',o:[0,0.001,6.2]},
+  insieme:{t:'Porta, camino e finestra',p:[-M+0.30,1.65,M-0.30],a:[M*0.45,0.95,-M*0.45]},
+  camino:{t:'Caminetto',p:[-0.45,1.50,0.45],a:[M-0.40,0.95,-M+0.40]},
+  porta:{t:'Porta',p:[DOOR.off,1.60,M-0.45],a:[DOOR.off,1.15,-M]},
+  finestra:{t:'Finestra',p:[-M+0.45,1.60,WIN.off],a:[M,1.40,WIN.off]},
+  pianta:{t:'Pianta',o:[0,0.001,6.4]},
   d3:{t:'Vista 3D',o:[-0.75,0.85,6.2]}
 };
-let view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
+let cfg=0,night=false,view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
 let theta=0,phi=0.8,dist=6;                 /* 'out' */
 const pos=new THREE.Vector3();
 let dirty=true;
@@ -226,7 +323,7 @@ function setView(v){
   view=v;const d=VIEWS[v];zoom=1;
   if(d.p){pos.set(...d.p);const e=new THREE.Vector3(...d.a).sub(pos);yaw=Math.atan2(-e.x,-e.z);pitch=Math.atan2(e.y,Math.hypot(e.x,e.z));}
   else{[theta,phi,dist]=d.o;}
-  $('title').textContent='Salotto · '+d.t;$('info').hidden=true;
+  $('title').textContent='Salotto · '+d.t+' — config. '+(cfg+1);$('info').hidden=true;
   document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   dirty=true;
 }
@@ -247,7 +344,8 @@ function place(){
   const c=camera.position,above=c.y>H,flat=view==='pianta'; /* in pianta nessuna parete: restano i muri in sezione */
   ceil.visible=!above;
   gDoor.visible=!flat&&c.z>-M;gBack.visible=!flat&&c.z<M;gWin.visible=!flat&&c.x<M;gLeft.visible=!flat&&c.x>-M;
-  plan.visible=above;quotes.visible=view==='pianta';
+  plan.visible=above;
+  fires.forEach(g=>g.children.forEach(o=>{if(o.userData.high)o.visible=!flat;})); /* in pianta la cappa coprirebbe l'angolo */quotes.visible=view==='pianta';
 }
 
 /* ---------- comandi ---------- */
@@ -268,7 +366,7 @@ canvas.addEventListener('pointermove',e=>{
 function setZoom(k){zoom=Math.max(0.35,Math.min(1.6,zoom*k));dirty=true;}
 function up(e){
   if(!pts.delete(e.pointerId))return;pinch=0;
-  if(e.type==='pointerup'&&!pts.size&&moved<8)tap(e.clientX,e.clientY);
+  if(e.type==='pointerup'&&!pts.size&&moved<8&&!revealTap)tap(e.clientX,e.clientY);
 }
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(e.deltaY*0.001));},{passive:false});
@@ -285,8 +383,142 @@ const open={door:[0,0],win:[0,0]};          /* [attuale, richiesto] da 0 a 1 */
 function toggle(btn,k,name){btn.addEventListener('click',()=>{const o=open[k];o[1]=1-o[1];btn.textContent=(o[1]?'Chiudi ':'Apri ')+name;btn.classList.toggle('on',!!o[1]);dirty=true;});}
 toggle($('bDoor'),'door','porta');toggle($('bWin'),'win','finestra');
 
+/* ---------- configurazioni e luce ---------- */
+const gaps=()=>{const a=side(FIRE[cfg]);return {door:DOOR.toCorner-a,win:WIN.toCorner-a,a};};
+function setCfg(i){
+  cfg=i;fires.forEach((g,k)=>{g.visible=k===i;});
+  const g=gaps();glow.position.set(M-g.a*0.85,0.75,-M+g.a*0.85);
+  $('gap').textContent='Camino–porta: '+cm(g.door)+' cm · camino–finestra: '+cm(g.win)+' cm';
+  document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.classList.toggle('on',+b.dataset.cfg===i+1));
+  setView(view);
+}
+$('bNight').addEventListener('click',()=>{
+  night=!night;$('bNight').classList.toggle('on',night);
+  hemi.intensity=night?0.22:0.66;sun.intensity=night?0:0.55;fill.intensity=night?0.04:0.16;
+  lamp.intensity=night?0.75:0;glow.intensity=night?1.1:0.35;
+  scene.background.set(night?0x22252b:0xe4e1da);mSky.color.set(night?0x2b3440:0xdcebf3);dirty=true;
+});
+document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.addEventListener('click',()=>setCfg(+b.dataset.cfg-1)));
+
+/* ---------- schermata iniziale ---------- */
+FIRE.forEach((f,i)=>{
+  const a=side(f)*100,x=(u)=>Math.round((u+M)*100),b=document.createElement('button');b.className='card';
+  b.innerHTML='<svg viewBox="-20 -20 440 440" aria-hidden="true"><path d="M'+x(dh[0])+' 0H0V400H400V'+x(wh[2])+'M400 '+x(wh[0])+'V0H'+x(dh[2])+'" fill="none" stroke="#4a443d" stroke-width="7"/>'
+    +'<path d="M404 '+x(wh[0])+'V'+x(wh[2])+'" stroke="#8fb0c4" stroke-width="5"/>'
+    +'<path d="M'+x(dh[0])+' 0V60A60 60 0 0 0 '+x(DOOR.off)+' 0A60 60 0 0 0 '+x(dh[2])+' 60V0" fill="none" stroke="#8a8278" stroke-width="2"/>'
+    +'<path d="M400 0H'+(400-a)+'V'+RET*100+'L'+(400-RET*100)+' '+a+'H400Z" fill="#c9b3a2" stroke="#4a443d" stroke-width="2"/></svg>'
+    +'<span><b>Configurazione '+(i+1)+'</b><span class="d">Caminetto ad angolo con fronte da '+cm(f)+' cm · '+cm(DOOR.toCorner-side(f))+' cm liberi fino alla porta, '+cm(WIN.toCorner-side(f))+' fino alla finestra</span></span><span class="go">Apri il salotto</span>';
+  b.addEventListener('click',()=>{$('home').hidden=true;view='insieme';setCfg(i);wake();});
+  $('cards').appendChild(b);
+});
+$('bHome').addEventListener('click',()=>{$('home').hidden=false;$('home').scrollTop=0;});
+
+/* ---------- DXF: pianta e quattro pareti, in cm ---------- */
+function dxfBuilder(){
+  const ents=[];let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;
+  const trk=(x,y)=>{if(x<xmin)xmin=x;if(x>xmax)xmax=x;if(y<ymin)ymin=y;if(y>ymax)ymax=y;};
+  const n=v=>(Math.round(v*1000)/1000).toFixed(3);
+  const esc=s=>String(s).replace(/[\r\n]/g,' ');
+  const B={
+    line(layer,x1,y1,x2,y2){trk(x1,y1);trk(x2,y2);ents.push('0\nLINE\n8\n'+layer+'\n10\n'+n(x1)+'\n20\n'+n(y1)+'\n30\n0.0\n11\n'+n(x2)+'\n21\n'+n(y2)+'\n31\n0.0');},
+    circle(layer,cx,cy,r){trk(cx-r,cy-r);trk(cx+r,cy+r);ents.push('0\nCIRCLE\n8\n'+layer+'\n10\n'+n(cx)+'\n20\n'+n(cy)+'\n30\n0.0\n40\n'+n(r));},
+    text(layer,x,y,h,str){trk(x,y);ents.push('0\nTEXT\n8\n'+layer+'\n10\n'+n(x)+'\n20\n'+n(y)+'\n30\n0.0\n40\n'+n(h)+'\n1\n'+esc(str)+'\n50\n0.0');},
+    rect(layer,x0,y0,x1,y1){B.line(layer,x0,y0,x1,y0);B.line(layer,x1,y0,x1,y1);B.line(layer,x1,y1,x0,y1);B.line(layer,x0,y1,x0,y0);},
+    poly(layer,pts,closed){for(let i=0;i<pts.length-1;i++)B.line(layer,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1]);if(closed&&pts.length>1)B.line(layer,pts[pts.length-1][0],pts[pts.length-1][1],pts[0][0],pts[0][1]);},
+    build(){
+      const LAYERS=[['MURI',7],['ARREDO',3],['SANITARI',4],['DOCCIA',5],['RIVEST',8],['APERTURE',6],['QUOTE',1],['TESTI',2]];
+      const ld=LAYERS.map(l=>'0\nLAYER\n2\n'+l[0]+'\n70\n0\n62\n'+l[1]+'\n6\nCONTINUOUS').join('\n');
+      if(xmin===Infinity){xmin=ymin=xmax=ymax=0;}
+      return '0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n5\n9\n$EXTMIN\n10\n'+n(xmin)+'\n20\n'+n(ymin)+'\n30\n0.0\n9\n$EXTMAX\n10\n'+n(xmax)+'\n20\n'+n(ymax)+'\n30\n0.0\n0\nENDSEC\n'
+        +'0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n8\n'+ld+'\n0\nENDTAB\n0\nENDSEC\n'
+        +'0\nSECTION\n2\nENTITIES\n'+ents.join('\n')+'\n0\nENDSEC\n0\nEOF\n';
+    }
+  };
+  return B;
+}
+function makeDXF(){
+  const B=dxfBuilder(),W=L*100,T=TW*100,a=side(FIRE[cfg])*100,r=RET*100,H1=H*100;
+  const X=x=>(x+M)*100,Y=z=>(M-z)*100;                 /* porta in alto, come nella vista in pianta */
+  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - caminetto '+cm(FIRE[cfg]);
+  const quota=(x0,y0,x1,y1,txt)=>{B.line('QUOTE',x0,y0,x1,y1);const h=y0===y1;
+    for(const [x,y] of [[x0,y0],[x1,y1]])B.line('QUOTE',x-(h?0:4),y-(h?4:0),x+(h?0:4),y+(h?4:0));
+    B.text('QUOTE',(x0+x1)/2+(h?-8:4),(y0+y1)/2+(h?3:0),5,txt);};
+  B.rect('MURI',0,0,W,W);B.rect('MURI',-T,-T,W+T,W+T);
+  const d0=X(dh[0]),d1=X(dh[2]),w0=Y(wh[0]),w1=Y(wh[2]),lw=DOOR.w*50;
+  B.rect('APERTURE',d0,W,d1,W+T);B.rect('APERTURE',W,w1,W+T,w0);
+  for(const [x,s] of [[d0,1],[d1,-1]]){B.line('APERTURE',x,W,x,W-lw);
+    let px=x+s*lw,py=W;for(let i=1;i<=12;i++){const t=i/12*Math.PI/2,nx=x+s*lw*Math.cos(t),ny=W-lw*Math.sin(t);B.line('APERTURE',px,py,nx,ny);px=nx;py=ny;}}
+  B.poly('ARREDO',[[W,W],[W-a,W],[W-a,W-r],[W-r,W-a],[W,W-a]],true);
+  B.text('TESTI',W-a+6,W-18,5,'Caminetto '+cm(FIRE[cfg]));
+  quota(0,W+T+20,d0,W+T+20,String(Math.round(d0)));quota(d0,W+T+20,d1,W+T+20,cm(DOOR.w));quota(d1,W+T+20,W,W+T+20,cm(DOOR.toCorner));
+  quota(W+T+20,w0,W+T+20,W,cm(WIN.toCorner));quota(W+T+20,w1,W+T+20,w0,cm(WIN.w));quota(W+T+20,0,W+T+20,w1,String(Math.round(w1)));
+  quota(d1,W-40,W-a,W-40,String(Math.round(W-a-d1)));quota(W-40,w0,W-40,W-a,String(Math.round(W-a-w0)));
+  quota(0,-T-20,W,-T-20,cm(L));quota(-T-20,0,-T-20,W,cm(L));
+  B.text('TESTI',0,W+T+50,9,tag+' - pianta');
+  /* prospetti, ciascuna parete vista dall'interno */
+  [['porta',[[X(dh[0]),0,X(dh[2]),DOOR.h*100]],[W-a,W]],
+   ['finestra',[[X(WIN.off-WIN.w/2),WIN.sill*100,X(WIN.off+WIN.w/2),(WIN.sill+WIN.h)*100]],[0,a]],
+   ['opposta alla porta',[],null],['opposta alla finestra',[],null]].forEach(([name,holes,fire],i)=>{
+    const ox=W+180+i*(W+80);B.rect('MURI',ox,0,ox+W,H1);
+    holes.forEach(h=>{B.rect('APERTURE',ox+h[0],h[1],ox+h[2],h[3]);B.line('APERTURE',ox+(h[0]+h[2])/2,h[1],ox+(h[0]+h[2])/2,h[3]);});
+    if(fire){for(const y of [0,40,110,116])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
+      B.line('ARREDO',ox+fire[0],0,ox+fire[0],116);B.line('ARREDO',ox+fire[1],0,ox+fire[1],116);
+      B.rect('ARREDO',ox+fire[0]+(fire[0]?8:0),116,ox+fire[1]-(fire[0]?0:8),H1);}
+    B.text('TESTI',ox,H1+10,9,'parete '+name);
+  });
+  return B.build();
+}
+function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function say(t,s){$('it').textContent=t;$('is').textContent=s;$('info').hidden=false;}
+$('bDxf').addEventListener('click',()=>{
+  const name='salotto_config'+(cfg+1)+'.dxf',url=URL.createObjectURL(new Blob([makeDXF()],{type:'application/dxf'}));
+  download(name,url);setTimeout(()=>URL.revokeObjectURL(url),2000);
+  say('Disegno tecnico DXF',name+' — pianta e prospetti delle quattro pareti, in scala reale (unità cm)');
+});
+
+/* ---------- pianta con quota: PNG con le due distanze libere dal caminetto ---------- */
+function drawQuote(ctx,a,b,dMeters){
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,tick=8;
+  ctx.save();
+  ctx.strokeStyle='#e23d28';ctx.fillStyle='#e23d28';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  [a,b].forEach(p=>{
+    ctx.beginPath();ctx.moveTo(p[0]-nx*tick,p[1]-ny*tick);ctx.lineTo(p[0]+nx*tick,p[1]+ny*tick);ctx.stroke();
+    ctx.beginPath();ctx.arc(p[0],p[1],4,0,Math.PI*2);ctx.fill();
+  });
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,label=(Math.round(dMeters*1000)/10).toFixed(0)+' cm';
+  ctx.font='bold 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif';
+  const tw=ctx.measureText(label).width,padX=10,padY=7,bw=tw+2*padX,bh=28+2*(padY-7);
+  ctx.fillStyle='rgba(251,249,245,0.94)';ctx.fillRect(mx-bw/2,my-bh/2,bw,bh);
+  ctx.strokeStyle='#e23d28';ctx.lineWidth=1.5;ctx.strokeRect(mx-bw/2,my-bh/2,bw,bh);
+  ctx.fillStyle='#e23d28';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,mx,my+1);
+  ctx.restore();
+}
+$('bPlanQuota').addEventListener('click',()=>{
+  setView('pianta');place();renderer.render(scene,camera);
+  const src=renderer.domElement,out=document.createElement('canvas');out.width=src.width;out.height=src.height;
+  const o=out.getContext('2d');o.drawImage(src,0,0);
+  const px=(x,z)=>{const v=new THREE.Vector3(x,0.02,z).project(camera);return [(v.x+1)/2*src.width,(1-v.y)/2*src.height];};
+  const g=gaps();
+  drawQuote(o,px(dh[2],-M+0.12),px(M-g.a,-M+0.12),g.door);
+  drawQuote(o,px(M-0.12,wh[0]),px(M-0.12,-M+g.a),g.win);
+  const name='pianta_quotata_salotto_config'+(cfg+1)+'.png';
+  download(name,out.toDataURL('image/png'));
+  say('Pianta con quota',name+' — distanze libere fra caminetto, porta e finestra');
+});
+
+/* ---------- comandi nascosti dopo 5 s di inattività ---------- */
+let idleT=null,revealTap=false;
+function wake(){
+  document.body.classList.remove('idle');clearTimeout(idleT);
+  idleT=setTimeout(()=>{if($('home').hidden)document.body.classList.add('idle');},5000);
+}
+addEventListener('pointerdown',()=>{revealTap=document.body.classList.contains('idle');},true);
+['pointerdown','pointermove','pointerup','wheel','keydown'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+
 function resize(){renderer.setSize(innerWidth,innerHeight,false);dirty=true;}
-addEventListener('resize',resize);resize();setView('insieme');
+addEventListener('resize',resize);resize();setCfg(0);
 
 let last=performance.now();
 (function loop(now){
@@ -295,7 +527,7 @@ let last=performance.now();
   for(const o of Object.values(open))if(o[0]!==o[1]){const s=dt*1.6;o[0]=o[1]>o[0]?Math.min(o[1],o[0]+s):Math.max(o[1],o[0]-s);dirty=true;}
   if(!dirty)return;dirty=false;
   const ease=t=>t*t*(3-2*t);
-  leaf.rotation.y=-ease(open.door[0])*Math.PI*0.48;
+  leaves.forEach(({g,s})=>{g.rotation.y=s*ease(open.door[0])*Math.PI*0.48;});
   sashes.forEach(({g,s})=>{g.rotation.y=s*ease(open.win[0])*Math.PI*0.45;});
   place();renderer.render(scene,camera);
   if(Object.values(open).some(o=>o[0]!==o[1]))dirty=true;
