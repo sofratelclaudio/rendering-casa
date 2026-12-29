@@ -66,11 +66,11 @@
     <p>Modello 3D ricostruito dagli schemi a mano (fogli Effeti) e dal render di riferimento.
        Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli.</p>
     <ul>
-      <li><b>Parete cottura</b> 352 cm: base 95 + base 120 (piano cottura in asse a 155) + colonna forno/micro 60 (asse 245) + colonna frigo 60 (asse 305) + fianco 17</li>
+      <li><b>Parete cottura</b> 352 cm: base 95 + base 120 (piano cottura in asse a 155) + colonna forno/micro 60 (asse 245) + colonna frigo 60 (asse 305) + libreria a giorno 17</li>
       <li><b>Parete lavello</b> 395 cm: angolo 95 + lavastoviglie 60 + lavello 90 a incasso (asse 200) + base 50 + <b>termocucina Rizzoli RTVE 80</b> (80 × 60), rialzata di 8 cm per avere il piano a 94 come la cucina, spalle al muro e fronte a filo dei mobili, uscita fumi a destra</li>
       <li><b>Finiture</b>: pavimento in gres Mirage Glocal GC07 SP Sugar, pareti bianche, ante e piano ripresi dal render</li>
       <li><b>Impianti e luci</b>: cappa H.200 · micro H.160 · forno H.90 · frigo H.160 · prese H.106÷110 · uscite LED · faretti a soffitto</li>
-      <li>Le <b>tre configurazioni</b> per ora sono identiche: sono segnaposto da differenziare quando decidiamo le varianti</li>
+      <li>Le <b>due configurazioni</b> per ora sono identiche: sono segnaposto da differenziare quando decidiamo le varianti</li>
     </ul>
     <button class="cta" id="go">Apri la cucina</button>
     <div class="note">Quote non presenti sugli schemi (pensili H.60 a quota 145, colonne H.225, finestra 120 × 125 con davanzale a 110, soffitto 270) sono ipotesi standard.</div>
@@ -100,7 +100,6 @@
     <span class="lbl">Config.</span>
     <button class="chip on" data-cfg="0">Config. 1</button>
     <button class="chip" data-cfg="1">Config. 2</button>
-    <button class="chip" data-cfg="2">Config. 3</button>
   </div>
   <div class="row" id="rowAct">
     <span class="lbl">Azioni</span>
@@ -137,7 +136,7 @@ const RUN_B = [
   { x0:95,  w:120, type:'hob',   info:['Base 120 con piano cottura','Piano a induzione in asse a 155 cm, come la cappa (schema: “155 CAPPA H.200”). Cassettoni sotto.'] },
   { x0:215, w:60,  type:'oven',  info:['Colonna forno + microonde','Asse 245 cm. Alimentazione forno H.90 e microonde H.160 come da schema.'] },
   { x0:275, w:60,  type:'fridge',info:['Colonna frigo','Asse 305 cm, presa H.160. Frigo da incasso, anta a pannello come nel render.'] },
-  { x0:335, w:17,  type:'fill',  info:['Fianco / riempimento 17','Chiusura finale della parete: 95+120+60+60+17 = 352 cm.'] }
+  { x0:335, w:17,  type:'fill',  info:['Libreria a giorno 17','Mensole a vista in fondo alle colonne, aperte di lato: profonde 17 cm, larghe 60, alte fino a 225. 95+120+60+60+17 = 352 cm.'] }
 ];
 
 const RUN_A = [
@@ -326,7 +325,6 @@ function init(){
    · faretto a incasso a soffitto (nel render se ne vede uno acceso: qui 2, sulle due zone di lavoro)
    · strip LED continua sotto i pensili, che gira sull'angolo fra le due pareti
    · luce della cappa sul piano cottura
-   · illuminazione interna della scaffalatura a giorno (configurazione 3)
    Sugli schemi: “USCITA LED” due volte sulla parete cottura e “LUCE LED H.217”.      */
 const DL = [[110,200],[155,110]];
 function buildLights(){
@@ -572,10 +570,14 @@ function buildColonne(){
   RUN_B.forEach(mod=>{
     if(mod.type!=='oven' && mod.type!=='fridge' && mod.type!=='fill') return;
     box(mod.w, H_PLINTH, DEPTH_B-6, M.zoccolo, mod.x0, 0, 3, gKitchen);
-    box(mod.w, h-H_PLINTH, DEPTH_B-2, M.corpo, mod.x0, H_PLINTH, 0, gKitchen, mod.info);
+    if(mod.type!=='fill') box(mod.w, h-H_PLINTH, DEPTH_B-2, M.corpo, mod.x0, H_PLINTH, 0, gKitchen, mod.info);
     const anta = (y,y1,info)=>frontale('z', mod.x0, mod.w, y, y1-y, DEPTH_B, info||mod.info);
     if(mod.type==='fill'){
-      edges(box(mod.w-FG, h-H_PLINTH-FG, 2, M.ante, mod.x0+FG/2, H_PLINTH+FG/2, DEPTH_B-2, gKitchen, mod.info), gKitchen);
+      /* libreria: schiena contro la colonna frigo, due montanti e mensole, aperta verso +x */
+      const T=1.8, piece=(w,hh,d,x,y,z)=>edges(box(w,hh,d,M.ante,x,y,z,gKitchen,mod.info),gKitchen);
+      piece(T, h-H_PLINTH, DEPTH_B, mod.x0, H_PLINTH, 0);
+      for(const z of [0, DEPTH_B-T]) piece(mod.w-T, h-H_PLINTH, T, mod.x0+T, H_PLINTH, z);
+      for(let i=0;i<=6;i++) piece(mod.w-T, T, DEPTH_B-2*T, mod.x0+T, H_PLINTH+i*(h-H_PLINTH-T)/6, T);
     } else if(mod.type==='oven'){
       doors.push({m:anta(H_PLINTH, 59), axis:'z', open:30});
       /* forno e microonde: moduli da incasso a filo delle ante */
