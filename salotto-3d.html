@@ -94,10 +94,19 @@ const DOOR={w:1.20,h:2.10,toCorner:2.20};          /* due ante; distanza dall'an
 const WIN={w:1.20,h:1.40,sill:0.90,toCorner:2.50};  /* due ante; distanza dallo stesso angolo */
 DOOR.off=L/2-DOOR.toCorner-DOOR.w/2;                /* centro sulla parete, verso destra */
 WIN.off=-L/2+WIN.toCorner+WIN.w/2;                  /* centro sulla parete, allontanandosi dalla porta */
-const FIRE=[0.80,1.00];                             /* larghezza del fronte del caminetto: config. 1 e 2 */
-const RET=0.25;                                     /* fianchi del caminetto, perpendicolari alle pareti */
-const side=f=>RET+f/Math.SQRT2;                     /* ingombro del caminetto su ciascuna parete */
-const TW=0.25,TD=0.12;                     /* spessore dei muri: finestra e altri, porta */
+/* Inserti a legna L.L. Calor, misure di catalogo in metri (+T = con 1 m di tubo Ø 150).
+   fw/fh: telaio frontale; bw/bh: corpo da incassare; bd: profondità; gw/gh: vetro.
+   face: larghezza del fronte in diagonale del rivestimento; ret: fianchi perpendicolari alle pareti.
+   face e ret lasciano almeno 5 cm fra il corpo dell'inserto e il rivestimento. */
+const FIRE=[
+  {code:'LL630+T',name:'Atrium 70 + T',face:0.80,ret:0.30,fw:0.732,fh:0.515,bw:0.689,bh:0.493,bd:0.404,gw:0.542,gh:0.266,kw:'8,4',range:'5–9',kg:'98,7',legna:45},
+  {code:'LL650+T',name:'Atrium 80 + T',face:1.00,ret:0.25,fw:0.826,fh:0.590,bw:0.783,bh:0.568,bd:0.404,gw:0.636,gh:0.341,kw:'8,8',range:'6,2–10,5',kg:'116,9',legna:50}
+];
+const INS_Y=0.45,TUBE=0.974;                        /* base del telaio da terra (ipotesi); tubo sopra il corpo */
+const side=f=>f.ret+f.face/Math.SQRT2;              /* ingombro del rivestimento su ciascuna parete */
+const mantel=f=>Math.round((INS_Y+f.fh+0.08)*100)/100;
+
+const TW=0.25,TD=0.12;                             /* spessore dei muri: finestra e altri, porta */
 
 const $=id=>document.getElementById(id);
 const cm=m=>String(Math.round(m*100));
@@ -238,27 +247,32 @@ const sashes=[-1,1].map(s=>{
 
 /* ---------- caminetto ad angolo, fra la parete della porta e quella della finestra ---------- */
 const mStone=std(0x8f8a82,0.8),mDark=std(0x1d1b19,0.4),mFire=new THREE.MeshBasicMaterial({color:0xff9a2e}),mEmber=new THREE.MeshBasicMaterial({color:0xffd166});
-const footprint=a=>[[M,-M],[M-a,-M],[M-a,-M+RET],[M-RET,-M+a],[M,-M+a]];
-function prism(p,a,y0,y1,mat,info){
-  const sh=new THREE.Shape(footprint(a).map(q=>new THREE.Vector2(q[0],-q[1])));
+const mIns=std(0x121110,0.45,{metalness:0.3});
+const footprint=(a,r)=>[[M,-M],[M-a,-M],[M-a,-M+r],[M-r,-M+a],[M,-M+a]];
+function prism(p,a,r,y0,y1,mat,info){
+  const sh=new THREE.Shape(footprint(a,r).map(q=>new THREE.Vector2(q[0],-q[1])));
   const geo=new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});geo.rotateX(-Math.PI/2);
-  const m=add(p,geo,mat,0,y0,0,info);m.castShadow=true;m.userData.high=y0>1.1;
+  const m=add(p,geo,mat,0,y0,0,info);m.castShadow=true;m.userData.high=y0>1.0;
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x6f6a62}));e.position.y=y0;e.raycast=()=>{};e.userData.high=m.userData.high;p.add(e);
 }
 const fires=FIRE.map(f=>{
-  const g=new THREE.Group();scene.add(g);const a=side(f);
-  const info=['Caminetto ad angolo, fronte '+cm(f)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(RET)+' cm. Base in pietra, bocca del fuoco con vetro, mensola a 116 cm e cappa fino al soffitto. Forma indicativa'];
-  prism(g,a,0,0.40,mStone,info);
-  prism(g,a,0.40,1.10,mWall,info);
-  prism(g,a+0.04,1.10,1.16,mStone,info);
-  prism(g,a-0.08,1.16,H,mWall,info);
-  const front=new THREE.Group();front.position.set(M-(a+RET)/2,0,-M+(a+RET)/2);front.rotation.y=-Math.PI/4;g.add(front);
-  box(front,f-0.14,0.56,0.012,mMetal,0,0.73,0.006,info);
-  box(front,f-0.20,0.50,0.012,mDark,0,0.73,0.010,info);
-  for(const [x,h,mat] of [[-0.11,0.14,mFire],[0,0.23,mFire],[0.11,0.16,mFire],[-0.02,0.12,mEmber],[0.06,0.09,mEmber]]){
-    const t=new THREE.Mesh(new THREE.ConeGeometry(0.055,h,3),mat);t.scale.z=0.1;t.position.set(x*f,0.53+h/2,mat===mEmber?0.024:0.019);front.add(t);
+  const g=new THREE.Group();scene.add(g);const a=side(f),r=f.ret,my=mantel(f);
+  const info=['Inserto '+f.code+' '+f.name,'A legna, acciaio e vermiculite, '+f.kw+' kW nominali ('+f.range+'), '+f.kg+' kg, legna fino a '+f.legna+' cm. Telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm, canna Ø 150. Distanze di sicurezza da catalogo: 45 cm ai lati, 35 cm e 125 cm (retro e fronte)'];
+  const casing=['Rivestimento ad angolo, fronte '+cm(f.face)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(r)+' cm. Mensola a '+cm(my+0.06)+' cm e cappa fino al soffitto, che contiene il tubo. Forma indicativa'];
+  prism(g,a,r,0,0.40,mStone,casing);
+  prism(g,a,r,0.40,my,mWall,casing);
+  prism(g,a+0.04,r,my,my+0.06,mStone,casing);
+  prism(g,a-0.08,r,my+0.06,H,mWall,casing);
+  const front=new THREE.Group();front.position.set(M-(a+r)/2,0,-M+(a+r)/2);front.rotation.y=-Math.PI/4;g.add(front);
+  const gy=INS_Y+0.15;                                   /* bordo inferiore del vetro */
+  box(front,f.fw,f.fh,0.016,mIns,0,INS_Y+f.fh/2,0.008,info);
+  box(front,f.gw+0.03,f.gh+0.03,0.004,mMetal,0,gy+f.gh/2,0.018,info);
+  box(front,f.gw,f.gh,0.004,mDark,0,gy+f.gh/2,0.020,info);
+  for(const [x,h,mat] of [[-0.14,0.11,mFire],[0,0.19,mFire],[0.14,0.13,mFire],[-0.04,0.09,mEmber],[0.07,0.07,mEmber]]){
+    const t=new THREE.Mesh(new THREE.ConeGeometry(0.055,h,3),mat);t.scale.z=0.05;t.position.set(x*f.gw/0.6,gy+0.04+h/2,mat===mEmber?0.0265:0.0245);front.add(t);
   }
-  box(front,f*0.5,0.035,0.012,mStone,0,0.515,0.022,info);
+  box(front,f.gw*0.7,0.025,0.004,mStone,0,gy+0.03,0.028,info);
+  box(front,0.10,0.014,0.014,mMetal,0,INS_Y+0.045,0.022,info);   /* comando aria */
   return g;
 });
 const glow=new THREE.PointLight(0xff8a2a,0.35,3,2);scene.add(glow);
@@ -386,7 +400,7 @@ toggle($('bDoor'),'door','porta');toggle($('bWin'),'win','finestra');
 /* ---------- configurazioni e luce ---------- */
 const gaps=()=>{const a=side(FIRE[cfg]);return {door:DOOR.toCorner-a,win:WIN.toCorner-a,a};};
 function setCfg(i){
-  cfg=i;fires.forEach((g,k)=>{g.visible=k===i;});
+  cfg=i;fires.forEach((g,k)=>{g.visible=k===i;});glow.intensity=night?1.1:0.35;
   const g=gaps();glow.position.set(M-g.a*0.85,0.75,-M+g.a*0.85);
   $('gap').textContent='Camino–porta: '+cm(g.door)+' cm · camino–finestra: '+cm(g.win)+' cm';
   document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.classList.toggle('on',+b.dataset.cfg===i+1));
@@ -402,12 +416,12 @@ document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.addEventListener('cli
 
 /* ---------- schermata iniziale ---------- */
 FIRE.forEach((f,i)=>{
-  const a=side(f)*100,x=(u)=>Math.round((u+M)*100),b=document.createElement('button');b.className='card';
+  const a=side(f)*100,r=f.ret*100,x=(u)=>Math.round((u+M)*100),b=document.createElement('button');b.className='card';
   b.innerHTML='<svg viewBox="-20 -20 440 440" aria-hidden="true"><path d="M'+x(dh[0])+' 0H0V400H400V'+x(wh[2])+'M400 '+x(wh[0])+'V0H'+x(dh[2])+'" fill="none" stroke="#4a443d" stroke-width="7"/>'
     +'<path d="M404 '+x(wh[0])+'V'+x(wh[2])+'" stroke="#8fb0c4" stroke-width="5"/>'
     +'<path d="M'+x(dh[0])+' 0V60A60 60 0 0 0 '+x(DOOR.off)+' 0A60 60 0 0 0 '+x(dh[2])+' 60V0" fill="none" stroke="#8a8278" stroke-width="2"/>'
-    +'<path d="M400 0H'+(400-a)+'V'+RET*100+'L'+(400-RET*100)+' '+a+'H400Z" fill="#c9b3a2" stroke="#4a443d" stroke-width="2"/></svg>'
-    +'<span><b>Configurazione '+(i+1)+'</b><span class="d">Caminetto ad angolo con fronte da '+cm(f)+' cm · '+cm(DOOR.toCorner-side(f))+' cm liberi fino alla porta, '+cm(WIN.toCorner-side(f))+' fino alla finestra</span></span><span class="go">Apri il salotto</span>';
+    +'<path d="M400 0H'+(400-a)+'V'+r+'L'+(400-r)+' '+a+'H400Z" fill="#c9b3a2" stroke="#4a443d" stroke-width="2"/></svg>'
+    +'<span><b>Configurazione '+(i+1)+' · '+f.code+'</b><span class="d">'+f.name+', '+f.kw+' kW, telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm · rivestimento con fronte da '+cm(f.face)+' cm · '+cm(DOOR.toCorner-side(f))+' cm liberi fino alla porta, '+cm(WIN.toCorner-side(f))+' fino alla finestra</span></span><span class="go">Apri il salotto</span>';
   b.addEventListener('click',()=>{$('home').hidden=true;view='insieme';setCfg(i);wake();});
   $('cards').appendChild(b);
 });
@@ -437,9 +451,9 @@ function dxfBuilder(){
   return B;
 }
 function makeDXF(){
-  const B=dxfBuilder(),W=L*100,T=TW*100,a=side(FIRE[cfg])*100,r=RET*100,H1=H*100;
+  const f=FIRE[cfg],B=dxfBuilder(),W=L*100,T=TW*100,a=side(f)*100,r=f.ret*100,H1=H*100,my=mantel(f)*100;
   const X=x=>(x+M)*100,Y=z=>(M-z)*100;                 /* porta in alto, come nella vista in pianta */
-  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - caminetto '+cm(FIRE[cfg]);
+  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - inserto '+f.code;
   const quota=(x0,y0,x1,y1,txt)=>{B.line('QUOTE',x0,y0,x1,y1);const h=y0===y1;
     for(const [x,y] of [[x0,y0],[x1,y1]])B.line('QUOTE',x-(h?0:4),y-(h?4:0),x+(h?0:4),y+(h?4:0));
     B.text('QUOTE',(x0+x1)/2+(h?-8:4),(y0+y1)/2+(h?3:0),5,txt);};
@@ -449,7 +463,7 @@ function makeDXF(){
   for(const [x,s] of [[d0,1],[d1,-1]]){B.line('APERTURE',x,W,x,W-lw);
     let px=x+s*lw,py=W;for(let i=1;i<=12;i++){const t=i/12*Math.PI/2,nx=x+s*lw*Math.cos(t),ny=W-lw*Math.sin(t);B.line('APERTURE',px,py,nx,ny);px=nx;py=ny;}}
   B.poly('ARREDO',[[W,W],[W-a,W],[W-a,W-r],[W-r,W-a],[W,W-a]],true);
-  B.text('TESTI',W-a+6,W-18,5,'Caminetto '+cm(FIRE[cfg]));
+  B.text('TESTI',W-a+6,W-18,5,f.code);
   quota(0,W+T+20,d0,W+T+20,String(Math.round(d0)));quota(d0,W+T+20,d1,W+T+20,cm(DOOR.w));quota(d1,W+T+20,W,W+T+20,cm(DOOR.toCorner));
   quota(W+T+20,w0,W+T+20,W,cm(WIN.toCorner));quota(W+T+20,w1,W+T+20,w0,cm(WIN.w));quota(W+T+20,0,W+T+20,w1,String(Math.round(w1)));
   quota(d1,W-40,W-a,W-40,String(Math.round(W-a-d1)));quota(W-40,w0,W-40,W-a,String(Math.round(W-a-w0)));
@@ -461,11 +475,25 @@ function makeDXF(){
    ['opposta alla porta',[],null],['opposta alla finestra',[],null]].forEach(([name,holes,fire],i)=>{
     const ox=W+180+i*(W+80);B.rect('MURI',ox,0,ox+W,H1);
     holes.forEach(h=>{B.rect('APERTURE',ox+h[0],h[1],ox+h[2],h[3]);B.line('APERTURE',ox+(h[0]+h[2])/2,h[1],ox+(h[0]+h[2])/2,h[3]);});
-    if(fire){for(const y of [0,40,110,116])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
-      B.line('ARREDO',ox+fire[0],0,ox+fire[0],116);B.line('ARREDO',ox+fire[1],0,ox+fire[1],116);
-      B.rect('ARREDO',ox+fire[0]+(fire[0]?8:0),116,ox+fire[1]-(fire[0]?0:8),H1);}
+    if(fire){for(const y of [0,40,my,my+6])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
+      B.line('ARREDO',ox+fire[0],0,ox+fire[0],my+6);B.line('ARREDO',ox+fire[1],0,ox+fire[1],my+6);
+      B.rect('ARREDO',ox+fire[0]+(fire[0]?8:0),my+6,ox+fire[1]-(fire[0]?0:8),H1);
+      /* inserto visto in scorcio: il fronte è a 45 gradi rispetto alla parete */
+      const c=ox+(fire[0]?W-(a+r)/2:(a+r)/2),hw=f.fw*50/Math.SQRT2;
+      B.rect('ARREDO',c-hw,INS_Y*100,c+hw,(INS_Y+f.fh)*100);}
     B.text('TESTI',ox,H1+10,9,'parete '+name);
   });
+  /* vista di fronte del caminetto, in grandezza reale, con inserto e tubo */
+  {
+    const ox=W+180+4*(W+80),F=f.face*100,c=ox+F/2,y0=INS_Y*100,fw=f.fw*100,fh=f.fh*100,gw=f.gw*100,gh=f.gh*100;
+    for(const [y1,y2] of [[0,40],[40,my],[my,my+6],[my+6,H1]])B.rect('ARREDO',ox,y1,ox+F,y2);
+    B.rect('APERTURE',c-fw/2,y0,c+fw/2,y0+fh);B.rect('APERTURE',c-gw/2,y0+15,c+gw/2,y0+15+gh);
+    B.rect('RIVEST',c-7.5,y0+f.bh*100,c+7.5,y0+(f.bh+TUBE)*100);
+    B.text('TESTI',c+10,y0+(f.bh+TUBE)*100-8,5,'tubo 150, 1 m');
+    quota(c-fw/2,-20,c+fw/2,-20,String(f.fw*100));quota(ox,-40,ox+F,-40,cm(f.face));
+    quota(ox-20,y0,ox-20,y0+fh,String(f.fh*100));quota(ox-20,0,ox-20,y0,cm(INS_Y));
+    B.text('TESTI',ox,H1+10,9,'caminetto di fronte - '+f.code);
+  }
   return B.build();
 }
 function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();}
