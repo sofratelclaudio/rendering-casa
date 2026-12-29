@@ -28,4 +28,4 @@ function lastreTex(o){
   });
   return t;
 }
-const PAVIMENTO_GC07={files:['gc07-1','gc07-2','gc07-3','gc07-4'],cols:4,rows:4,tw:0.6,th:0.6,base:'rgb(173,160,141)',grout:'rgb(146,135,119)'};
+const PAVIMENTO_GC07={files:['gc07-1','gc07-2','gc07-3','gc07-4'],cols:4,rows:4,tw:0.6,th:0.6,base:'rgb(234,231,224)',grout:'rgb(204,200,192)'};

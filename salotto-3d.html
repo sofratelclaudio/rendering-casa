@@ -130,7 +130,7 @@ function floorTexture(){
   const t=lastreTex(Object.assign({aniso:renderer.capabilities.getMaxAnisotropy(),onload:()=>{dirty=true;}},PAVIMENTO_GC07));
   t.repeat.set(L/2.4,L/2.4);return t;
 }
-const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xffffff,0.64,{map:floorTexture()});
+const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xe6e3dd,0.64,{map:floorTexture()});
 const mWhite=std(0xfbfaf7,0.5),mMetal=std(0x9b968e,0.35,{metalness:0.7}),mDoor=std(0xc49a6c,0.6);
 const mGlass=std(0xcfe3ea,0.1,{transparent:true,opacity:0.22,depthWrite:false});
 
