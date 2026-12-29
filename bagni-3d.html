@@ -823,11 +823,10 @@ function buildTerra(lav){
   const WY0=0.90,WY1=1.90,SHX=W-SW;
   const tA=planeFrom(rect(W,H),null,M.paint);tA.position.set(0,0,0.002);AG.add(tA);
   const tB=planeFrom(rect(W,H+GH),null,M.paint);tB.rotation.y=Math.PI;tB.position.set(W,0,D-0.002);BG.add(tB);
-  /* foro a "L" nella finitura della parete L per rendere visibile la resede sottostante:
-     tratto alto (a tutta altezza) fra la parete dei sanitari e la finestra, poi solo fino
-     al davanzale sotto la finestra stessa — vedi i box in muratura più sotto (NICHE) */
-  const tL=planeFrom(rect(D,H),[[D-0.625,WY0,D-0.14,WY1],
-    [D-0.625,0, D-0.625,WY0, D-0.14,WY0, D-0.14,H, D-0.0005,H, D-0.0005,0]],M.paint);
+  /* foro nella finitura della parete L: finestra e, sotto il davanzale, resede del mobiletto,
+     larga fino alla parete dei sanitari — vedi i box in muratura più sotto (NICHE) */
+  const tL=planeFrom(rect(D,H),[
+    [D-0.625,0, D-0.625,WY1, D-0.14,WY1, D-0.14,WY0, D-0.0005,WY0, D-0.0005,0]],M.paint);
   tL.rotation.y=Math.PI/2;tL.position.set(0.002,0,D);LG.add(tL);
   const tR=planeFrom([[0,0],[1.05+dB,0],[1.05+dB,2.10],[1.86+dB,2.10],[1.86+dB,0],[D,0],[D,H],[0,H]],null,M.paint);tR.rotation.y=-Math.PI/2;tR.position.set(W-0.002,0,0);RG.add(tR);
   [tA,tB,tL,tR].forEach(m=>m.userData.info=PAINT);
@@ -838,13 +837,10 @@ function buildTerra(lav){
   fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);
   bx(-tl,W+tk,0,HT,-tk,0,M.plaster,AG);
   bx(-tl,W+tk,0,H+GH+0.12,D,D+tk,M.plaster,BG);
-  /* resede profonda 20 cm: nei tratti interessati la muratura si ferma a -NICHE invece di
-     arrivare a filo parete (x=0), così i 20 cm verso la stanza restano vuoti e l'incavo si
-     vede davvero. A tutta altezza fra la parete dei sanitari e la finestra (z:0-0.14, il
-     lato destro della finestra), poi solo da terra al davanzale sotto la finestra stessa
-     (z:0.14-0.625, y:0-WY0). I risvolti li danno le facce dei volumi adiacenti: la parete
-     dei sanitari a z=0, il muro pieno a z=0.625, il davanzale sopra la parte bassa. */
-  bx(-tl,-NICHE,0,HT,0,0.14,M.plaster,LG);
+  /* resede profonda 20 cm solo sotto il davanzale (z:0-0.625, y:0-WY0), dove sta il mobiletto:
+     lì la muratura si ferma a -NICHE. Sopra, fra la parete dei sanitari e la finestra, il muro
+     è pieno e a filo. */
+  bx(-tl,-NICHE,0,WY0,0,0.14,M.plaster,LG);bx(-tl,0,WY0,HT,0,0.14,M.plaster,LG);
   bx(-tl,0,0,HT,0.625,D,M.plaster,LG);bx(-tl,-NICHE,0,WY0,0.14,0.625,M.plaster,LG);bx(-tl,0,WY1,HT,0.14,0.625,M.plaster,LG);
   bx(W,W+tk,0,HT,0,1.05+dB,M.plaster,RG);bx(W,W+tk,0,HT,1.86+dB,D,M.plaster,RG);bx(W,W+tk,2.10,HT,1.05+dB,1.86+dB,M.plaster,RG);
   bx(-tl,W+tk,-0.12,-0.001,-tk,D+tk,M.plaster,R,false);
