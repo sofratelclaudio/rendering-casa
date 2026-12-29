@@ -34,7 +34,7 @@
   .idx{display:inline-block;border-radius:999px;padding:10px 15px;font-size:14px;line-height:1;text-decoration:none;background:var(--chip);color:var(--txt)}
   .idx:focus-visible{outline:2px solid #34302b;outline-offset:2px}
   #bIndex{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:20}
-  #intro .idx{background:#ece8e0;margin-bottom:16px}
+  #bInfo{position:fixed;right:12px;top:calc(54px + env(safe-area-inset-top));z-index:20;border:0;font-family:inherit;cursor:pointer}
 
   #ui{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 0 max(10px,env(safe-area-inset-bottom));
     display:flex;flex-direction:column;gap:7px}
@@ -43,7 +43,7 @@
   .chip{flex:0 0 auto;border:0;background:var(--chip);color:var(--txt);
     padding:10px 15px;border-radius:999px;font:inherit;font-size:13.5px;line-height:1}
   .chip.on{background:var(--chip-on);color:#f7f3ec}
-  .lbl{flex:0 0 auto;align-self:center;font-size:10.5px;color:#8a8278;letter-spacing:.6px;
+  .lbl{flex:0 0 auto;align-self:center;font-size:10.5px;font-weight:600;color:var(--txt);letter-spacing:.6px;
     text-transform:uppercase}
 
   #info{position:fixed;left:12px;right:12px;bottom:150px;z-index:25;max-width:420px;
@@ -61,18 +61,17 @@
 
 <div id="intro" style="display:none">
   <div class="card">
-    <a class="idx" href="index.html">← Indice</a>
     <h1>La cucina</h1>
     <p>Modello 3D ricostruito dagli schemi a mano (fogli Effeti) e dal render di riferimento.
        Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli.</p>
     <ul>
       <li><b>Parete cottura</b> 352 cm: base 95 + base 120 (piano cottura in asse a 155) + colonna forno/micro 60 (asse 245) + colonna frigo 60 (asse 305) + libreria a giorno 17</li>
       <li><b>Parete lavello</b> 395 cm: angolo 95 + lavastoviglie 60 + lavello 90 a incasso (asse 200) + base 50 + <b>termocucina Rizzoli RTVE 80</b> (80 × 60), rialzata di 8 cm per avere il piano a 94 come la cucina, spalle al muro e fronte a filo dei mobili, uscita fumi a destra</li>
-      <li><b>Finiture</b>: pavimento in gres Mirage Glocal GC07 SP Sugar, pareti bianche, ante e piano ripresi dal render</li>
+      <li><b>Finiture</b>: pavimento in gres Mirage Glocal GC07 SP Sugar 60 × 60, pareti bianche, ante e piano ripresi dal render</li>
       <li><b>Impianti e luci</b>: cappa H.200 · micro H.160 · forno H.90 · frigo H.160 · prese H.106÷110 · uscite LED · faretti a soffitto</li>
       <li>Le <b>due configurazioni</b> per ora sono identiche: sono segnaposto da differenziare quando decidiamo le varianti</li>
     </ul>
-    <button class="cta" id="go">Apri la cucina</button>
+    <button class="cta" id="go">Torna alla cucina</button>
     <div class="note">Quote non presenti sugli schemi (pensili H.60 a quota 145, colonne H.225, finestra 120 × 125 con davanzale a 110, soffitto 270) sono ipotesi standard.</div>
   </div>
 </div>
@@ -83,6 +82,7 @@
 </div>
 
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
+<button class="idx" id="bInfo">Info</button>
 
 <div id="info"><span class="x" id="infoX">×</span><h3 id="infoT"></h3><p id="infoP"></p></div>
 
@@ -113,6 +113,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lastre.js"></script>
 <script>
 /* =====================================================================
    LA CUCINA – modello 3D  (unità = cm)
@@ -183,34 +184,6 @@ function joints(g,w,h,cols,rows,col,gw){
   for(let i=0;i<=cols;i++) g.fillRect(i*w/cols-gw/2,0,gw,h);
   for(let j=0;j<=rows;j++) g.fillRect(0,j*h/rows-gw/2,w,gw);
 }
-/* gres effetto cemento a pavimento (Mirage Glocal GC07 SP Sugar) */
-function cementTex(o){
-  const pxm=853.333, w=Math.round(o.mw*pxm), h=Math.round(o.mh*pxm), c=mkC(w,h), g=c.getContext('2d');
-  const cols=Math.round(o.mw/1.2), rows=Math.round(o.mh/0.6), tw=w/cols, th=h/rows; seed=o.seed;
-  for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){
-    const v=Math.round((rnd()-0.5)*o.tv);
-    g.fillStyle='rgb('+(o.base[0]+v)+','+(o.base[1]+v)+','+(o.base[2]+v)+')';
-    g.fillRect(i*tw,j*th,tw,th);
-  }
-  const n=Math.round(900*w*h/(2048*2048));
-  for(let k=0;k<n;k++){
-    const x=rnd()*w, y=rnd()*h, r=15+rnd()*150, l=rnd()>0.5, a=(0.02+rnd()*o.blot).toFixed(3);
-    const q=g.createRadialGradient(x,y,0,x,y,r);
-    q.addColorStop(0,'rgba('+(l?o.lt:o.dk)+','+a+')'); q.addColorStop(1,'rgba('+(l?o.lt:o.dk)+',0)');
-    g.fillStyle=q; g.fillRect(x-r,y-r,2*r,2*r);
-  }
-  g.lineWidth=1; const ns=Math.round(14000*w*h/(2048*2048));
-  for(let k=0;k<ns;k++){
-    const x=rnd()*w, y=rnd()*h, len=8+rnd()*70, an=(rnd()-0.5)*(o.brush?0.12:0.5);
-    g.strokeStyle = rnd()>0.5 ? 'rgba('+o.lt+',0.07)' : 'rgba('+o.dk+',0.055)';
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(an)*len,y+Math.sin(an)*len); g.stroke();
-  }
-  grain(g,w,h,12);
-  joints(g,w,h,cols,rows,o.grout,2.2);
-  const t=new THREE.CanvasTexture(c);
-  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.encoding=THREE.sRGBEncoding; t.anisotropy=aniso;
-  return t;
-}
 /* marmo chiaro del piano di lavoro, venature leggere come nel render */
 function marbleTex(){
   const w=1024,h=1024,c=mkC(w,h),g=c.getContext('2d'); seed=91;
@@ -266,9 +239,7 @@ function buildMaterials(){
     dl:      std({color:0xffffff, emissive:0xfff4e6, emissiveIntensity:1.05}),
     bianco:  std({color:0xf3f3f0, roughness:0.32, metalness:0.1})
   };
-  M.pav = std({ map: cementTex({mw:2.4,mh:2.4,base:[234,231,224],lt:'255,254,251',dk:'160,155,146',
-                                grout:'rgb(204,200,192)',tv:6,blot:0.04,brush:true,seed:23}),
-                roughness:0.64, metalness:0, envMapIntensity:0.45 });
+  M.pav = std({ map: lastreTex(Object.assign({aniso},PAVIMENTO_GC07)), roughness:0.64, metalness:0, envMapIntensity:0.45 });
   M.pav.map.repeat.set(ROOM.w/240, ROOM.d/240);
 }
 
@@ -317,7 +288,8 @@ function init(){
   addEvents();
   animate();
   document.getElementById('loader').style.display='none';
-  document.getElementById('intro').style.display='flex';
+  document.getElementById('ui').style.display='flex';
+  document.getElementById('top').style.display='block';
 }
 
 /* ---------- luci ----------
@@ -357,7 +329,7 @@ function buildRoom(){
   floor.rotation.x = -Math.PI/2;
   floor.position.set(ROOM.w/2 - 40, 0, ROOM.d/2 - 40);
   floor.receiveShadow = true;
-  floor.userData.info = ['Mirage Glocal GC07 SP Sugar, spazzolato','Gres porcellanato effetto cemento 60 × 120 cm, posato in tutta la stanza.'];
+  floor.userData.info = ['Mirage Glocal GC07 SP Sugar, spazzolato','Gres porcellanato effetto cemento 60 × 60 cm, posato in tutta la stanza.'];
   g.add(floor);
 
   const wB = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.h), M.muro);
@@ -805,11 +777,10 @@ function addEvents(){
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  document.getElementById('go').onclick = ()=>{
-    document.getElementById('intro').style.display='none';
-    document.getElementById('ui').style.display='flex';
-    document.getElementById('top').style.display='block';
-  };
+  const intro=document.getElementById('intro');
+  document.getElementById('bInfo').onclick = ()=>{ intro.style.display='flex'; intro.scrollTop=0; };
+  document.getElementById('go').onclick = ()=>{ intro.style.display='none'; };
+  addEventListener('keydown', e=>{ if(e.key==='Escape') intro.style.display='none'; });
   document.getElementById('infoX').onclick = ()=> document.getElementById('info').style.display='none';
 
   document.querySelectorAll('#rowViews .chip').forEach(b=> b.onclick = ()=>{
