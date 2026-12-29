@@ -58,9 +58,6 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
   <div class="row" id="cfgs">
     <button data-cfg="1" class="on">Config. 1</button>
     <button data-cfg="2">Config. 2</button>
-    <button data-cfg="3">Config. 3</button>
-    <button data-cfg="4">Config. 4</button>
-    <button data-cfg="5">Config. 5</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -91,7 +88,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · 5 configurazioni con mensole in legno: lavabo Geberit Fantasia 66, The.Artceram WON 55 o Ideal Standard i.life A 60 / 65, doccia 80×100 o 100×80</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · 2 configurazioni con mensole in legno: lavabo Ideal Standard i.life A 60 o 65, doccia 80×100</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -921,9 +918,8 @@ function buildTerra(cfg){
   const W=2.32,D=1.92,dR=W-2.35,dB=D-1.95;R=new THREE.Group();scene.add(R);
   const walls=makeWalls(W,D),ctx={W,D,walls},AG=walls.A.g,BG=walls.B.g,LG=walls.L.g,RG=walls.R.g;
   /* piatto doccia nell'angolo fra la parete dei sanitari (A) e quella della porta (R):
-     SW lungo la parete A, SD lungo la parete R. Config. 1 e 2: 80 x 100; config. 3: lato lungo
-     da 100 sulla parete dei sanitari, 100 x 80 */
-  const SW=cfg===3?1.00:0.80,SD=cfg===3?0.80:1.00;
+     SW lungo la parete A, SD lungo la parete R */
+  const SW=0.80,SD=1.00;
   const WY0=0.90,WY1=1.90,SHX=W-SW;
   const tA=planeFrom(rect(W,H),null,M.paint);tA.position.set(0,0,0.002);AG.add(tA);
   const tB=planeFrom(rect(W,H+GH),null,M.paint);tB.rotation.y=Math.PI;tB.position.set(W,0,D-0.002);BG.add(tB);
@@ -1026,10 +1022,9 @@ function buildTerra(cfg){
 
   /* plasterboard duct casing in the corner between the vanity and the window wall */
   const col=buildColumn(0,D-0.10,'Nell\u2019angolo tra il lavabo e la parete della finestra, copre una tubazione');
-  /* due mensole in legno con lavabo sospeso: config. 1 Geberit Fantasia 66, config. 2 e 3 The.Artceram WON WNL003,
-     config. 4 e 5 Ideal Standard i.life A 60 e 65 */
+  /* due mensole in legno con lavabo sospeso: config. 1 Ideal Standard i.life A 60, config. 2 i.life A 65 */
   const wood=woodMat([168,136,104]);
-  const sh=buildShelves({x0:0,cx:0.70,top:0.70,col:0.10,D:D,mat:wood,basin:['fantasia','won','won','ilife60','ilife65'][cfg-1]});
+  const sh=buildShelves({x0:0,cx:0.70,top:0.70,col:0.10,D:D,mat:wood,basin:['ilife60','ilife65'][cfg-1]});
   let furn=sh.polys,dxfFurn=furn.map(p=>({poly:p,y0:sh.y0,y1:sh.y1,label:'Mensole e lavabo'}));
   const MX0=0.30,MW=0.80;
   furn=furn.concat([rectPoly(col.rect)]);
@@ -1494,7 +1489,7 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-const NCFG={terra:5,primo:1};
+const NCFG={terra:2,primo:1};
 function openRoom(key,cfg,keepView){
   curKey=key;curCfg=cfg||1;
   const id=key+curCfg;
