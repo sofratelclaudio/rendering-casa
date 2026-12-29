@@ -995,21 +995,29 @@ function buildPrimo(){
   const tA=planeFrom(rect(W,H),null,M.paint);tA.position.set(0,0,0.002);AG.add(tA);
   const tB=planeFrom(rect(W,H+GH),null,M.paint);tB.rotation.y=Math.PI;tB.position.set(W,0,D-0.002);BG.add(tB);
   const tL=planeFrom([[0,0],[D-DZ1,0],[D-DZ1,DH],[D-DZ0,DH],[D-DZ0,0],[D,0],[D,H],[0,H]],null,M.paint);tL.rotation.y=Math.PI/2;tL.position.set(0.002,0,D);LG.add(tL);
-  const tR=planeFrom(rect(D,H),[[WZ0,WY0,WZ1,WY1]],M.paint);tR.rotation.y=-Math.PI/2;tR.position.set(W-0.002,0,0);RG.add(tR);
+  const tR=planeFrom([[0,0],[WZ0,0],[WZ0,WY1],[WZ1,WY1],[WZ1,0],[D,0],[D,H],[0,H]],null,M.paint);tR.rotation.y=-Math.PI/2;tR.position.set(W-0.002,0,0);RG.add(tR);
   [tA,tB,tL,tR].forEach(m=>m.userData.info=PAINT);
-  const fl=planeFrom(rect(W,D),null,tileMat('gc07'));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);floorAlongDoor(fl);
+  /* resede sotto la finestra (parete R): larga come la finestra, da terra al davanzale; il pavimento vi entra */
+  const NICHE=0.20;
+  const fl=planeFrom([[0,0],[W,0],[W,D-WZ1],[W+NICHE,D-WZ1],[W+NICHE,D-WZ0],[W,D-WZ0],[W,D],[0,D]],null,tileMat('gc07'));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);floorAlongDoor(fl);
   const tk=0.10,te=0.30,HT=H+0.12;
   bx(-tk,W+te,0,HT,-tk,0,M.plaster,AG);
   bx(-tk,W+te,0,H+GH+0.12,D,D+tk,M.plaster,BG);
   bx(-tk,0,0,HT,0,DZ0,M.plaster,LG);bx(-tk,0,0,HT,DZ1,D,M.plaster,LG);bx(-tk,0,DH,HT,DZ0,DZ1,M.plaster,LG);
-  bx(W,W+te,0,HT,0,WZ0,M.plaster,RG);bx(W,W+te,0,HT,WZ1,D,M.plaster,RG);bx(W,W+te,0,WY0,WZ0,WZ1,M.plaster,RG);bx(W,W+te,WY1,HT,WZ0,WZ1,M.plaster,RG);
+  bx(W,W+te,0,HT,0,WZ0,M.plaster,RG);bx(W,W+te,0,HT,WZ1,D,M.plaster,RG);bx(W+NICHE,W+te,0,WY0,WZ0,WZ1,M.plaster,RG);bx(W,W+te,WY1,HT,WZ0,WZ1,M.plaster,RG);
   bx(-tk,W+te,-0.12,-0.001,-tk,D+tk,M.plaster,R,false);
   ceilingWithCove(ctx,-tk,W+te,-tk);
 
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
-  /* la parete della finestra (R) resta senza rivestimento per intero; quella del lavabo (B) arriva a 240 cm */
-  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TS)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
+  /* la parete del lavabo (B) arriva a 240 cm, le altre a 120, compresa quella della finestra (R) con la sua resede */
+  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TS),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
+  {
+    const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);};
+    face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);                 /* fondo */
+    face(NICHE+0.006,W-0.006,WZ0+0.006,0);face(NICHE+0.006,W+NICHE,WZ1-0.006,Math.PI);   /* fianchi */
+    tp(W-0.011,W,TW,TW+0.01,0,WZ0,RG);tp(W-0.011,W,TW,TW+0.01,WZ1,D,RG);
+  }
   tp(SX+0.011,W,TW,TW+0.01,0,0.011,AG);tp(SX,SX+0.011,TW,TS+0.01,0,0.011,AG);tp(0,SX+0.011,TS,TS+0.01,0,0.011,AG);
   tp(0,0.011,TS,TS+0.01,0,SZ+0.011,LG);tp(0,0.011,TW,TS,SZ,SZ+0.011,LG);tp(0,0.011,TW,TW+0.01,SZ+0.011,DZ0-0.07,LG);
   tp(0,W,TS,TS+0.01,D-0.011,D,BG);
@@ -1019,7 +1027,7 @@ function buildPrimo(){
   const sashes=[];
   {
     const f0=W+0.19,f1=W+0.25;
-    bx(W-0.015,f0,WY0-0.005,WY0+0.015,WZ0-0.01,WZ1+0.01,M.tray,win);
+    bx(W-0.015,W+NICHE,WY0-0.005,WY0+0.015,WZ0-0.01,WZ1+0.01,M.tray,win);
     bx(f0,f1,WY0+0.015,WY1,WZ0,WZ0+0.045,M.lacquer,win);bx(f0,f1,WY0+0.015,WY1,WZ1-0.045,WZ1,M.lacquer,win);
     bx(f0,f1,WY1-0.045,WY1,WZ0+0.045,WZ1-0.045,M.lacquer,win);bx(f0,f1,WY0+0.015,WY0+0.055,WZ0+0.045,WZ1-0.045,M.lacquer,win);
     const wd=((WZ1-0.045)-(WZ0+0.045))/2-0.002,ya=WY0+0.055,yb=WY1-0.045;
@@ -1090,8 +1098,8 @@ function buildPrimo(){
   gintonicWall(LG,0.006,1.10,SZ/2,Math.PI/2);
   handShower(LG,0.02,SZ/2-0.235,Math.PI/2,-0.235);
 
-  const ph=new THREE.Group();RG.add(ph);ph.userData.info={t:'Portarotolo',s:'Sulla parete della finestra, a fianco del vaso, a 72 cm da terra'};
-  cy(0.008,0.07,W-0.035,0.72,0.50,'x',M.chrome,ph);cy(0.006,0.13,W-0.07,0.72,0.565,'z',M.chrome,ph);cy(0.052,0.10,W-0.07,0.72,0.57,'z',M.paper,ph);
+  const ph=new THREE.Group();AG.add(ph);ph.userData.info={t:'Portarotolo',s:'Sulla parete dei sanitari, tra il vaso e la finestra, a 72 cm da terra'};
+  cy(0.008,0.07,W-0.18,0.72,0.035,'z',M.chrome,ph);cy(0.006,0.13,W-0.115,0.72,0.07,'x',M.chrome,ph);cy(0.052,0.10,W-0.11,0.72,0.07,'x',M.paper,ph);
 
   /* MOON 041 nocciola tinta unita, mirror and 60 cm lamp */
   const VL=0.80,VX=W-0.20-VL-0.05,VC=VX+VL/2;
@@ -1128,6 +1136,7 @@ function buildPrimo(){
     ],
     wallItems:[
       {wall:'B',layer:'ARREDO',label:'Specchio',u0:W-(VX+VL),u1:W-VX,v0:1.20,v1:2.07},
+      {wall:'R',layer:'MURI',label:'Resede 20 cm',u0:WZ0,u1:WZ1,v0:0,v1:WY0},
       {wall:'B',layer:'ARREDO',label:'Scaldasalviette',u0:twU0,u1:twU1,v0:twV0,v1:twV1}
     ]
   };
