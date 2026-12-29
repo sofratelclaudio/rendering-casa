@@ -95,7 +95,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · mensole in legno, lavabo Ideal Standard i.life A da 60 o 65 a scelta, doccia 80×100 · 4 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · mobiletto bianco panna con piano in castagno, lavabo Ideal Standard i.life A da 60 o 65 a scelta, doccia 80×100 · 4 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -158,25 +158,6 @@ function toTex(c,mw,mh,srgb){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=
 function grain(g,w,h,amt){const id=g.getImageData(0,0,w,h),d=id.data;for(let p=0;p<d.length;p+=4){const n=(Math.random()-0.5)*amt;d[p]+=n;d[p+1]+=n;d[p+2]+=n;}g.putImageData(id,0,0);}
 function joints(g,w,h,cols,rows,col,gw){g.fillStyle=col;for(let i=0;i<=cols;i++)g.fillRect(i*w/cols-gw/2,0,gw,h);for(let j=0;j<=rows;j++)g.fillRect(0,j*h/rows-gw/2,w,gw);}
 
-/* MOON 041 fronts: fine horizontal grooves, as in the catalogue photo */
-function grooveTex(rgb){
-  const w=1024,h=512,c=mkC(w,h),g=c.getContext('2d'),b=mkC(w,h),bg=b.getContext('2d');seed=rgb[0]*7+rgb[2];
-  g.fillStyle='rgb('+rgb+')';g.fillRect(0,0,w,h);bg.fillStyle='rgb(150,150,150)';bg.fillRect(0,0,w,h);
-  for(let k=0;k<60;k++){const y=rnd()*h,hh=10+rnd()*60,l=rnd()>0.5;g.fillStyle=l?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.05)';g.fillRect(0,y,w,hh);}
-  let y=0;
-  while(y<h){
-    const lw=1+rnd()*1.6,dy=4+rnd()*3.5,amp=rnd()*1.2,ph=rnd()*6;
-    g.strokeStyle='rgba(0,0,0,'+(0.12+rnd()*0.14).toFixed(2)+')';g.lineWidth=lw;
-    bg.strokeStyle='rgb(40,40,40)';bg.lineWidth=lw;
-    for(const cx of [g,bg]){cx.beginPath();for(let x=0;x<=w;x+=32){const yy=y+Math.sin(x*0.004+ph)*amp;if(x)cx.lineTo(x,yy);else cx.moveTo(x,yy);}cx.stroke();}
-    g.strokeStyle='rgba(255,255,255,0.08)';g.lineWidth=1;g.beginPath();g.moveTo(0,y+lw+0.8);g.lineTo(w,y+lw+0.8);g.stroke();
-    y+=dy;
-  }
-  grain(g,w,h,6);
-  const m=new THREE.CanvasTexture(c);m.encoding=THREE.sRGBEncoding;m.anisotropy=aniso;
-  const bm=new THREE.CanvasTexture(b);bm.anisotropy=aniso;
-  return {map:m,bump:bm};
-}
 function washTex(){
   const w=64,h=256,c=mkC(w,h),g=c.getContext('2d'),id=g.createImageData(w,h);
   for(let y=0;y<h;y++){const v=Math.pow(1-y/(h-1),3);for(let x=0;x<w;x++){const e=Math.min(1,Math.min(x,w-1-x)/4);const k=Math.round(255*v*e),p=(y*w+x)*4;id.data[p]=id.data[p+1]=id.data[p+2]=k;id.data[p+3]=255;}}
@@ -242,7 +223,27 @@ function applyTiles(r,i){
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
   r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120';
 }
-function woodMat(rgb){return memo('wood'+rgb.join('_'),()=>{const t=grooveTex(rgb);return std({map:t.map,bumpMap:t.bump,bumpScale:0.0006,roughness:0.62,envMapIntensity:0.5});});}
+/* castagno massello: venatura procedurale lungo la tavola (1.2 x 0.6 m), con una fiammatura ad anelli allungati */
+function castagnoMat(){return memo('castagno',()=>{
+  const w=1536,h=768,c=mkC(w,h),b=mkC(w,h),g=c.getContext('2d'),gb=b.getContext('2d'),I=g.createImageData(w,h),B=gb.createImageData(w,h);
+  const mix=(a,b,t)=>a+(b-a)*t,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=4){
+    const u=x/w*1.2,v=y/h*0.6;
+    const wv=v+0.010*Math.sin(u*5.1+1.3)+0.005*Math.sin(u*13+v*9)+0.0016*Math.sin(u*41+v*60);
+    const d=Math.hypot((u-0.27)*0.20,wv-0.25)+0.0012*Math.sin(u*70+v*130);
+    const fr=(d*62+0.6*Math.sin(d*37))%1;
+    const ring=sm(fr/0.72)*(1-sm((fr-0.90)/0.10));
+    const fine=0.5+0.5*Math.sin(wv*2100+3*Math.sin(u*9+wv*300));
+    const poro=(Math.sin(wv*3900+Math.sin(u*31)*2)*Math.sin(u*55+wv*2700)>0.80)?1:0;
+    const zona=0.5+0.5*Math.sin(d*19+u*2.2);
+    const t=Math.min(1,0.12+0.52*ring*(0.55+0.45*zona)+0.10*fine+0.16*poro+0.14*zona);
+    I.data[k]=mix(166,80,t);I.data[k+1]=mix(121,51,t);I.data[k+2]=mix(80,31,t);I.data[k+3]=255;
+    const q=205-85*ring-55*poro;B.data[k]=B.data[k+1]=B.data[k+2]=q;B.data[k+3]=255;
+  }
+  g.putImageData(I,0,0);gb.putImageData(B,0,0);
+  return std({map:toTex(c,1.2,0.6),bumpMap:toTex(b,1.2,0.6,false),bumpScale:0.0008,roughness:0.50,envMapIntensity:0.55});
+});}
+const pannaMat=()=>memo('panna',()=>std({color:0xf2deb4,roughness:0.55,envMapIntensity:0.5}));
 
 /* ---------- geometry helpers ---------- */
 function add(m,parent,cast){m.castShadow=cast!==false;m.receiveShadow=true;(parent||R).add(m);return m;}
@@ -326,13 +327,13 @@ function buildMoon(o){
   return {group:van,top:y1,y0:yb,y1:y1,rects:[[x0,x0+len,D-0.44,D]]};
 }
 
-/* ---------- piano terra: due piani in legno che nei primi 100 cm dalla parete
-   finestra formano un unico mobile con cassetto; oltre, la mensola e' sagomata da 130 cm
-   sul lato muro a 100 cm sul lato interno con raccordo curvo, senza spigoli vivi ---------- */
+/* ---------- piano terra: piano in castagno massello con bordo naturale, spesso 3 cm, e sotto,
+   staccato, un mobiletto sospeso bianco panna a un cassetto; il piano prosegue oltre, sagomato
+   da 115 cm sul lato muro a 85 cm sul lato interno ---------- */
 function buildShelves(o){
-  const D=o.D,x0=o.x0,dep=0.40,th=0.03,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
+  const D=o.D,x0=o.x0,wood=castagnoMat(),pan=pannaMat(),dep=0.40,th=0.03,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
   const gr=new THREE.Group();R.add(gr);
-  gr.userData.info={t:'Mobile con cassetto e mensola sagomata',s:'Due piani in legno profondi 40 cm, piano superiore a 70 cm da terra: nei primi 90 cm dalla parete della finestra formano un unico mobile con cassetto; oltre, la mensola \u00e8 sagomata da 115 cm sul lato muro a 85 cm sul lato interno (parte frontale accorciata di 5 cm), con angolo frontale arrotondato entro 50 cm dal centro del lavabo. Il primo piano \u00e8 sagomato attorno alla colonna in cartongesso'};
+  gr.userData.info={t:'Piano in castagno massello',s:'Tavola con bordo naturale irregolare, spessore 3 cm, profonda circa 40 cm e lunga 115 cm sul lato muro, a 70 cm da terra. Verso la porta prosegue oltre il mobiletto, con angolo arrotondato. Venatura e bordo indicativi: dipendono dalla tavola scelta'};
   /* profilo in pianta: u lungo la parete a partire dalla finestra, v profondita' dal muro.
      angolo frontale lato porta arrotondato (raggio FR + raccordo curvo) in modo che resti
      entro 50 cm dal centro del lavabo preso sulla parete (cx, D), non nel bacino */
@@ -345,26 +346,56 @@ function buildShelves(o){
     p.lineTo(0,dep);
     return p;
   };
-  const shape=prof();
-  const geo=new THREE.ExtrudeGeometry(shape,{depth:th,bevelEnabled:false});
-  const yT=o.top,yB=o.top-0.40;
-  const shelf=y=>{const m=new THREE.Mesh(geo,o.mat);m.rotation.x=-Math.PI/2;m.position.set(x0,y-th,D);return add(m,gr);};
-  shelf(yT);shelf(yB);
-  /* corpo del mobile: fianchi, schiena e cassetto reali fra i due piani, nei primi 100 cm */
-  const cy0=yB,cy1=yT-th;
-  bx(x0,x0+0.018,cy0,cy1,D-dep,D,o.mat,gr);
-  bx(x0+CAB-0.018,x0+CAB,cy0,cy1,D-dep,D,o.mat,gr);
-  bx(x0+0.018,x0+CAB-0.018,cy0,cy1,D-0.018,D,o.mat,gr);
+  /* bordo naturale: il profilo viene ricampionato ogni cm circa e spostato lungo la normale con
+     ondulazioni dolci e una rientranza; il lato contro il muro e quello verso la finestra restano dritti */
+  const live=()=>{
+    const src=prof().getSpacedPoints(400).filter(p=>p.y>0.0005),L=[];
+    let q=0;
+    for(let i=0;i<src.length;i++){if(i)q+=src[i].distanceTo(src[i-1]);if(i%3===0||i===src.length-1)L.push({p:src[i],q});}
+    const out=[new THREE.Vector2(0,0),new THREE.Vector2(LW-FR,0)];
+    L.forEach((e,i)=>{
+      if(i&&e.p.x<0.0005)return;
+      const a=L[Math.max(0,i-1)].p,b=L[Math.min(L.length-1,i+1)].p,t=Math.hypot(b.x-a.x,b.y-a.y)||1;
+      const nx=(b.y-a.y)/t,ny=-(b.x-a.x)/t,u=e.p.x,k=Math.min(1,e.q/0.14);
+      const w=k*(0.0055*Math.sin(e.q*11+0.6)+0.0035*Math.sin(e.q*23+2.1)+0.0014*Math.sin(e.q*61)
+        -(e.p.y>0.3?0.020*Math.exp(-Math.pow((u-0.27)/0.055,2))-0.010*Math.exp(-Math.pow((u-0.13)/0.07,2)):0));
+      out.push(new THREE.Vector2(e.p.x+nx*w,e.p.y+ny*w));
+    });
+    out.push(new THREE.Vector2(0,out[out.length-1].y));
+    return out;
+  };
+  const edge=live(),bv=0.005;
+  /* uv in metri: sul bordo la venatura segue la curva senza stacchi */
+  const uvG={generateTopUV:(g,v,a,b,c)=>[a,b,c].map(i=>new THREE.Vector2(v[i*3],v[i*3+1])),
+    generateSideWallUV:(g,v,a,b,c,d)=>[a,b,c,d].map(i=>new THREE.Vector2(v[i*3]-v[i*3+1],v[i*3+2]+0.02))};
+  const geo=new THREE.ExtrudeGeometry(new THREE.Shape(edge),{UVGenerator:uvG,depth:th-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:3});
+  const yT=o.top,yB=0.19;
+  {const m=new THREE.Mesh(geo,wood);m.rotation.x=-Math.PI/2;m.position.set(x0,yT-th+bv,D);add(m,gr);}
+  /* mobiletto sospeso, bianco panna, 90 x 36 x 36 cm, staccato di 12 cm dal piano in castagno: top
+     proprio di 1,8 cm e frontale unico col bordo alto smussato verso l'interno, che fa da presa */
+  const cy0=yB,cy1=yT-th-0.12,cd=0.36,sp=0.018,xa=x0+0.002,xb=x0+CAB,zf=D-cd,luce=0.012;
+  const cb=new THREE.Group();gr.add(cb);
+  cb.userData.info={t:'Mobiletto bianco panna',s:'Sospeso, 90 \u00d7 36 \u00d7 36 cm, un cassetto, finitura uniforme bianco panna. Ha un top proprio ed \u00e8 staccato di 12 cm dal piano in castagno: lo spazio in mezzo serve da appoggio'};
+  bx(xa,xb,cy1-sp,cy1,zf,D,pan,cb);
+  bx(xa,xa+sp,cy0,cy1-sp,zf+0.036,D,pan,cb);
+  bx(xb-sp,xb,cy0,cy1-sp,zf+0.036,D,pan,cb);
+  bx(xa+sp,xb-sp,cy0,cy1-sp,D-sp,D,pan,cb);
+  bx(xa+sp,xb-sp,cy0,cy0+sp,zf+0.036,D-sp,pan,cb);
+  bx(xa+sp,xb-sp,cy1-sp-0.050,cy1-sp,zf+0.060,zf+0.060+sp,pan,cb);
   const dw=new THREE.Group();gr.add(dw);
-  dw.userData.info={t:'Cassetto del mobile',s:'Cassetto a tutta larghezza nei primi 90 cm dalla parete della finestra, a filo parete, apertura a pressione; profondit\u00e0 utile 17 cm per lasciare libero lo scarico del lavabo'};
+  dw.userData.info={t:'Cassetto del mobiletto',s:'Cassetto unico a tutta larghezza, bianco panna, senza maniglia: si apre infilando le dita sopra il bordo alto del frontale, smussato sotto il top. Interno accorciato per lasciare libero lo scarico del lavabo'};
   {
-    const a0=x0+0.026,a1=x0+CAB-0.026,b0=cy0+0.014,b1=cy1-0.014,v0=D-dep,v1=D-dep+0.19;
-    bx(a0,a1,b0,b1,v0,v0+0.018,o.mat,dw);
-    bx(a0+0.020,a0+0.034,b0+0.014,b1-0.014,v0+0.018,v1,o.mat,dw);
-    bx(a1-0.034,a1-0.020,b0+0.014,b1-0.014,v0+0.018,v1,o.mat,dw);
-    bx(a0+0.020,a1-0.020,b0+0.014,b0+0.028,v0+0.018,v1,o.mat,dw);
-    bx(a0+0.020,a1-0.020,b0+0.014,b1-0.014,v1,v1+0.014,o.mat,dw);
-    bx(a0+0.22,a1-0.22,b1-0.030,b1-0.010,v0-0.004,v0,M.gap,dw,false);
+    /* sezione del frontale (profondita' dal filo, quota), estrusa lungo la parete */
+    const h=cy1-sp-luce-cy0,q=new THREE.Shape();
+    q.moveTo(0,0);q.lineTo(0.034,0);q.lineTo(0.034,h);q.lineTo(0.022,h);
+    q.quadraticCurveTo(0.018,h-0.004,0.016,h-0.010);q.lineTo(0.003,h-0.026);q.quadraticCurveTo(0,h-0.030,0,h-0.036);
+    const fg=new THREE.ExtrudeGeometry(q,{depth:xb-xa,bevelEnabled:false,curveSegments:6});
+    const m=new THREE.Mesh(fg,pan);m.rotation.y=-Math.PI/2;m.position.set(xb,cy0,zf);add(m,dw);
+    const a0=xa+sp+0.013,a1=xb-sp-0.013,b0=cy0+sp+0.010,b1=cy1-sp-0.060,v0=zf+0.034,v1=zf+0.19;
+    bx(a0,a0+0.014,b0,b1,v0,v1,pan,dw);
+    bx(a1-0.014,a1,b0,b1,v0,v1,pan,dw);
+    bx(a0+0.014,a1-0.014,b0,b0+0.012,v0,v1,pan,dw);
+    bx(a0,a1,b0,b1,v1,v1+0.014,pan,dw);
   }
   const bs=new THREE.Group();R.add(bs);
   const RT=0.85,BB=0.702,WON=o.basin==='won',IL=o.basin==='ilife60'||o.basin==='ilife65';
@@ -375,7 +406,7 @@ function buildShelves(o){
        il miscelatore; stessa posa degli altri (bordo a 85 cm, fondo sul piano del mobile a 70 cm).
        Sagoma ricostruita, indicativa */
     const a=BW/2,cm=Math.round(BW*100);
-    bs.userData.info={t:'Lavabo Ideal Standard i.life A '+cm+(cm===65?' (T451001)':' (T451101)'),s:cm+' \u00d7 48 \u00d7 15 cm, ceramica bianca, monoforo con troppopieno, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra. Il fondo appoggia sul piano del mobile a 70 cm e la vasca sporge di 8 cm oltre la mensola. Forma indicativa'};
+    bs.userData.info={t:'Lavabo Ideal Standard i.life A '+cm+(cm===65?' (T451001)':' (T451101)'),s:cm+' \u00d7 48 \u00d7 15 cm, ceramica bianca, monoforo con troppopieno, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra. Il fondo appoggia sul piano in castagno a 70 cm e la vasca sporge di circa 8 cm oltre il piano. Forma indicativa'};
     const eo=(yy,aa,d,n)=>ringX(yy,cx,aa,D-d,D,14,n);
     const ei=(yy,aa,d0,d1,n)=>ringX(yy,cx,aa,D-d0,D-d1,n,n);
     const rs=[
@@ -390,7 +421,7 @@ function buildShelves(o){
     /* lavabo The.Artceram WON WNL003, 55 x 43, sospeso o da appoggio: vasca squadrata a
        spigoli morbidi con bordo spesso e piano posteriore monoforo; stessa posa del Fantasia
        (bordo a 85 cm, fondo sul piano del mobile a 70 cm). Sagoma ricostruita, indicativa */
-    bs.userData.info={t:'Lavabo WON WNL003, The.Artceram',s:'55 \u00d7 43 cm, ceramica bianca, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra; monoforo per il miscelatore. Il fondo appoggia sul piano del mobile a 70 cm. Forma indicativa'};
+    bs.userData.info={t:'Lavabo WON WNL003, The.Artceram',s:'55 \u00d7 43 cm, ceramica bianca, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra; monoforo per il miscelatore. Il fondo appoggia sul piano in castagno a 70 cm. Forma indicativa'};
     const eo=(yy,a,d,n)=>ringX(yy,cx,a,D-d,D,14,n);
     const ei=(yy,a,d0,d1,n)=>ringX(yy,cx,a,D-d0,D-d1,n,n);
     const rs=[
@@ -403,7 +434,7 @@ function buildShelves(o){
   }else{
     /* lavabo sospeso Geberit Fantasia, 66 x 44: bacino rettangolare a spigoli raccordati,
        piano forato posteriore per il miscelatore, bordo a 85 cm, fondo a 70 cm sul piano del mobile */
-    bs.userData.info={t:'Lavabo sospeso Geberit Fantasia 66',s:'66 \u00d7 44 cm, ceramica bianca, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra; piano posteriore forato per il miscelatore. Il fondo appoggia sul piano del mobile a 70 cm. Modello indicativo'};
+    bs.userData.info={t:'Lavabo sospeso Geberit Fantasia 66',s:'66 \u00d7 44 cm, ceramica bianca, sospeso a parete con bordo a 85 cm da terra, asse a 70 cm dalla parete della finestra; piano posteriore forato per il miscelatore. Il fondo appoggia sul piano in castagno a 70 cm. Modello indicativo'};
     {
       const eo=(yy,a,d,nB)=>ringX(yy,cx,a,D-d,D,14,nB);
       const ei=(yy,a,d0,d1,nB)=>ringX(yy,cx,a,D-d0,D-d1,5,nB);
@@ -420,7 +451,7 @@ function buildShelves(o){
   const mx=gintonic(bs,cx,RT,D-0.055,'lav');mx.rotation.y=Math.PI;
 
   /* sagoma reale in pianta, usata per distanze, ingombri e collisioni */
-  const poly=shape.getPoints(72).map(p=>[x0+p.x,D-p.y]);
+  const poly=edge.map(p=>[x0+p.x,D-p.y]);
   /* bacino (66 x 44 Fantasia, 55 x 43 WON, 60/65 x 48 i.life A) a spigoli raccordati: la sagoma in pianta
      usata per le distanze ha quindi gli angoli arrotondati (raggio 10 cm), non spigoli vivi */
   return {group:gr,polys:[poly,roundedRectPoly([cx-BW/2,cx+BW/2,D-BD,D],0.10)],y0:yB,y1:RT};
@@ -917,10 +948,9 @@ function buildTerra(lav){
   gintonicWall(AG,(X0+W)/2,1.10,0.006);
   handShower(AG,W-0.11,0.02,0,-0.29);
 
-  /* due mensole in legno con lavabo sospeso: a scelta 1 = Ideal Standard i.life A 60, 2 = i.life A 65 */
-  const wood=woodMat([168,136,104]);
-  const sh=buildShelves({x0:0,cx:0.70,top:0.70,D:D,mat:wood,basin:['ilife60','ilife65'][lav-1]});
-  let furn=sh.polys,dxfFurn=furn.map(p=>({poly:p,y0:sh.y0,y1:sh.y1,label:'Mensole e lavabo'}));
+  /* mobiletto con piano in castagno e lavabo sospeso: a scelta 1 = Ideal Standard i.life A 60, 2 = i.life A 65 */
+  const sh=buildShelves({x0:0,cx:0.70,top:0.70,D:D,basin:['ilife60','ilife65'][lav-1]});
+  let furn=sh.polys,dxfFurn=furn.map(p=>({poly:p,y0:sh.y0,y1:sh.y1,label:'Mobile e lavabo'}));
   const MX0=0.30,MW=0.80;
   /* mobiletto a due ante scorrevoli dentro la resede, da 4 cm da terra fino
      a filo sotto il davanzale (che parte da WY0-0.005) */
