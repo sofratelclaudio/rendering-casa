@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Il salotto – modello 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e4e1da;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#2b2824;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tag{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));max-width:calc(100% - 130px);background:rgba(251,249,245,.9);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#5d574f}
+.tag b{display:block;font-size:14px;font-weight:600;color:#2b2824}
+.idx,button{border:0;border-radius:999px;padding:10px 15px;font:inherit;font-size:14px;line-height:1;background:rgba(251,249,245,.93);color:#2b2824;text-decoration:none;cursor:pointer}
+.idx{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top))}
+button{flex:0 0 auto}
+button.on{background:#34302b;color:#f7f3ec}
+.idx:focus-visible,button:focus-visible{outline:2px solid #34302b;outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+#info{position:fixed;left:12px;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));max-width:380px;background:rgba(251,249,245,.96);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;color:#5d574f}
+#info[hidden]{display:none}
+#info b{display:block;font-size:15px;font-weight:600;color:#2b2824;margin-bottom:2px}
+#load{position:fixed;left:0;right:0;top:45%;text-align:center;font-size:15px;color:#5d574f;padding:24px}
+#load[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="tag"><b id="title">Salotto</b>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
+<a class="idx" id="bIndex" href="index.html">← Indice</a>
+<div id="info" hidden><b id="it"></b><span id="is"></span></div>
+<div class="bar">
+  <div class="row" id="views">
+    <button data-v="insieme" class="on">Insieme</button>
+    <button data-v="porta">Porta</button>
+    <button data-v="finestra">Finestra</button>
+    <button data-v="ingresso">Ingresso</button>
+    <button data-v="pianta">Pianta</button>
+    <button data-v="d3">Vista 3D</button>
+  </div>
+  <div class="row">
+    <button id="bDoor">Apri porta</button>
+    <button id="bWin">Apri finestra</button>
+  </div>
+</div>
+<div id="load">Carico il motore 3D…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+/* ==================================================================
+   MISURE (in metri), tutte provvisorie: si cambiano solo qui.
+   Origine al centro della stanza. La porta è sulla parete z = -L/2;
+   guardando la porta dall'interno, la finestra è sulla parete a destra (x = +L/2).
+   ================================================================== */
+const L=4.00;                              /* lato della stanza quadrata */
+const H=2.70;                              /* altezza del soffitto */
+const DOOR={w:0.80,h:2.10,off:0};          /* off: spostamento dal centro della parete, verso destra */
+const WIN={w:1.20,h:1.40,sill:0.90,off:0}; /* off: spostamento dal centro della parete, allontanandosi dalla porta */
+const TW=0.25,TD=0.12;                     /* spessore dei muri: finestra e altri, porta */
+
+const $=id=>document.getElementById(id);
+const cm=m=>String(Math.round(m*100));
+
+function start(){
+  if(!window.THREE){$('load').textContent='Non riesco a caricare il motore 3D: controlla la connessione e riapri la pagina.';return;}
+  try{init();$('load').hidden=true;}
+  catch(err){console.error(err);$('load').textContent='Errore nella preparazione del modello: '+err.message;}
+}
+window.addEventListener('load',start);
+
+function init(){
+const canvas=$('c'),M=L/2;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xe4e1da);
+const camera=new THREE.PerspectiveCamera(60,1,0.05,60);
+
+/* ---------- materiali ---------- */
+const std=(color,roughness,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness},o));
+function floorTexture(){
+  const n=512,c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d');g.fillStyle='#c3bcb0';g.fillRect(0,0,n,n);
+  let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<500;i++){g.fillStyle=r()<0.5?'rgba(255,255,255,.035)':'rgba(80,70,60,.025)';const d=8+r()*30;g.beginPath();g.arc(r()*n,r()*n,d,0,7);g.fill();}
+  g.strokeStyle='#9d968b';g.lineWidth=3;g.strokeRect(0,0,n,n);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(L/0.6,L/0.6);
+  t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xffffff,0.7,{map:floorTexture()});
+const mWhite=std(0xfbfaf7,0.5),mMetal=std(0x9b968e,0.35,{metalness:0.7}),mDoor=std(0xc49a6c,0.6);
+const mGlass=std(0xcfe3ea,0.1,{transparent:true,opacity:0.22,depthWrite:false});
+
+/* ---------- strumenti ---------- */
+const pickable=[];
+function add(parent,geo,mat,x,y,z,info){
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.receiveShadow=true;
+  if(info){m.userData.info=info;pickable.push(m);}
+  parent.add(m);return m;
+}
+const box=(p,w,h,d,mat,x,y,z,info)=>add(p,new THREE.BoxGeometry(w,h,d),mat,x,y,z,info);
+/* Parete vista dall'interno, u verso destra e y verso l'alto, con un foro facoltativo [u0,y0,u1,y1]. */
+function wallShape(hole,M=L/2){
+  const s=new THREE.Shape();s.moveTo(-M,0);s.lineTo(M,0);s.lineTo(M,H);s.lineTo(-M,H);s.lineTo(-M,0);
+  if(hole){const [a,b,c,d]=hole,p=new THREE.Path();p.moveTo(a,b);p.lineTo(a,d);p.lineTo(c,d);p.lineTo(c,b);p.lineTo(a,b);s.holes.push(p);}
+  return new THREE.ShapeGeometry(s);
+}
+/* Gruppo di parete: piano locale z=0 sul filo interno, +z verso la stanza. */
+function wall(px,pz,ry,hole,info){
+  const g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=ry;scene.add(g);
+  add(g,wallShape(hole),mWall,0,0,0,info);return g;
+}
+/* Imbotte: le facce interne del foro nel muro. */
+function reveal(g,[a,b,c,d],t,withSill){
+  const w=c-a,h=d-b,face=(gw,gh,x,y,rx,ry)=>{const m=add(g,new THREE.PlaneGeometry(gw,gh),mWall,x,y,-t/2);m.rotation.set(rx,ry,0);};
+  face(t,h,a,b+h/2,0,Math.PI/2);face(t,h,c,b+h/2,0,-Math.PI/2);
+  face(w,t,a+w/2,d,Math.PI/2,0);if(withSill)face(w,t,a+w/2,b,-Math.PI/2,0);
+}
+
+/* ---------- stanza ---------- */
+const iWall=['Parete','Lunga '+cm(L)+' cm, alta '+cm(H)+' cm (misure provvisorie)'];
+const iFloor=['Pavimento','Stanza quadrata '+cm(L)+' × '+cm(L)+' cm (misure provvisorie)'];
+const iDoor=['Porta','A battente, '+cm(DOOR.w)+' × '+cm(DOOR.h)+' cm (misure provvisorie)'];
+const iWin=['Finestra','A due ante, '+cm(WIN.w)+' × '+cm(WIN.h)+' cm, davanzale a '+cm(WIN.sill)+' cm (misure provvisorie)'];
+const floor=add(scene,new THREE.PlaneGeometry(L,L),mFloor,0,0,0,iFloor);floor.rotation.x=-Math.PI/2;
+const ceil=add(scene,new THREE.PlaneGeometry(L,L),mCeil,0,H,0);ceil.rotation.x=Math.PI/2;
+
+const dh=[DOOR.off-DOOR.w/2,0,DOOR.off+DOOR.w/2,DOOR.h];
+const wh=[WIN.off-WIN.w/2,WIN.sill,WIN.off+WIN.w/2,WIN.sill+WIN.h];
+const gDoor=wall(0,-M,0,dh,iWall),gWin=wall(M,0,-Math.PI/2,wh,iWall);
+const gBack=wall(0,M,Math.PI,null,iWall),gLeft=wall(-M,0,Math.PI/2,null,iWall);
+
+/* ---------- porta: cerniere a sinistra, si apre verso l'interno ---------- */
+reveal(gDoor,dh,TD,false);
+add(gDoor,new THREE.PlaneGeometry(DOOR.w,TD),mFloor,DOOR.off,0.001,-TD/2).rotation.x=-Math.PI/2;
+add(gDoor,new THREE.PlaneGeometry(DOOR.w,DOOR.h),new THREE.MeshBasicMaterial({color:0xb9b3a9}),DOOR.off,DOOR.h/2,-TD);
+const CF=0.07;                             /* coprifilo */
+for(const s of [-1,1])box(gDoor,CF,DOOR.h+CF,0.015,mWhite,DOOR.off+s*(DOOR.w+CF)/2,(DOOR.h+CF)/2,0.0075,iDoor);
+box(gDoor,DOOR.w,CF,0.015,mWhite,DOOR.off,DOOR.h+CF/2,0.0075,iDoor);
+const leaf=new THREE.Group();leaf.position.set(dh[0],0,0);gDoor.add(leaf);
+box(leaf,DOOR.w-0.006,DOOR.h-0.01,0.04,mDoor,DOOR.w/2,DOOR.h/2,-0.02,iDoor);
+for(const z of [0.025,-0.065]){
+  box(leaf,0.045,0.045,0.01,mMetal,DOOR.w-0.06,1.02,z<0?-0.045:0.005,iDoor);
+  box(leaf,0.13,0.018,0.018,mMetal,DOOR.w-0.105,1.02,z<0?-0.085:0.045,iDoor);
+  box(leaf,0.018,0.018,0.04,mMetal,DOOR.w-0.05,1.02,z<0?-0.065:0.025,iDoor);
+}
+
+/* ---------- finestra: due ante che si aprono verso l'interno ---------- */
+reveal(gWin,wh,TW,true);
+const FZ=-0.10,WY=WIN.sill+WIN.h/2,FR=0.05;
+add(gWin,new THREE.PlaneGeometry(WIN.w,WIN.h),new THREE.MeshBasicMaterial({color:0xdcebf3}),WIN.off,WY,-TW);
+box(gWin,WIN.w+0.10,0.03,TW-0.08,mWhite,WIN.off,WIN.sill+0.001,-0.055,iWin);
+for(const s of [-1,1]){
+  box(gWin,FR,WIN.h,0.06,mWhite,WIN.off+s*(WIN.w-FR)/2,WY,FZ-0.03,iWin);
+  box(gWin,WIN.w,FR,0.06,mWhite,WIN.off,WY+s*(WIN.h-FR)/2,FZ-0.03,iWin);
+}
+const sashes=[-1,1].map(s=>{
+  const w=WIN.w/2-FR+0.01,h=WIN.h-2*FR+0.02,g=new THREE.Group();
+  g.position.set(WIN.off+s*(WIN.w/2-FR+0.01),WY,FZ);gWin.add(g);
+  const cx=-s*w/2;
+  for(const k of [-1,1]){box(g,FR,h,0.05,mWhite,cx+k*(w-FR)/2,0,0.025,iWin);box(g,w-2*FR,FR,0.05,mWhite,cx,k*(h-FR)/2,0.025,iWin);}
+  add(g,new THREE.PlaneGeometry(w-2*FR,h-2*FR),mGlass,cx,0,0.025,iWin).receiveShadow=false;
+  if(s>0){box(g,0.02,0.12,0.02,mMetal,-w+0.025,-0.05,0.065,iWin);}
+  return {g,s};
+});
+
+/* ---------- luce: il sole entra solo dalla finestra ----------
+   Le ombre le fanno sagome invisibili, così restano uguali anche quando una parete viene nascosta. */
+scene.add(new THREE.HemisphereLight(0xffffff,0xd8d0c4,0.66));
+const fill=new THREE.DirectionalLight(0xffffff,0.16);fill.position.set(-3,2,5);scene.add(fill);
+const sun=new THREE.DirectionalLight(0xfff1dc,0.55);
+sun.position.set(6,5.2,1.6);sun.target.position.set(0,0.6,0);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.radius=3;
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:0.5,far:16});
+scene.add(sun,sun.target);
+const mShadow=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+function caster(geo,x,y,z,rx,ry){const m=new THREE.Mesh(geo,mShadow);m.position.set(x,y,z);m.rotation.set(rx,ry,0);m.castShadow=true;scene.add(m);}
+caster(wallShape(wh,M+0.3),M+0.02,0,0,0,-Math.PI/2);
+caster(wallShape(null,M+0.3),0,0,M+0.02,0,Math.PI);
+caster(new THREE.PlaneGeometry(L+0.4,L+0.4),0,H+0.02,0,Math.PI/2,0);
+
+/* ---------- pianta: muri in sezione e quote, visibili dall'alto ---------- */
+const plan=new THREE.Group(),quotes=new THREE.Group();scene.add(plan,quotes);
+const mCut=new THREE.MeshBasicMaterial({color:0x4a443d}),mLine=new THREE.LineBasicMaterial({color:0x14110e}),mPane=new THREE.MeshBasicMaterial({color:0x8fb0c4});
+function rect(x0,z0,x1,z1,mat){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),mat);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,0.004,(z0+z1)/2);plan.add(m);}
+const E=M+TW;
+rect(-E,-M-TD,dh[0],-M,mCut);rect(dh[2],-M-TD,E,-M,mCut);
+rect(-E,M,E,E,mCut);rect(-E,-M,-M,M,mCut);
+rect(M,-M,E,wh[0],mCut);rect(M,wh[2],E,M,mCut);rect(M+0.10,wh[0],M+0.15,wh[2],mPane);
+const line=(parent,pts)=>parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(p[0],0.02,p[1]))),mLine));
+line(plan,Array.from({length:25},(_,i)=>{const a=i/24*Math.PI/2;return [dh[0]+DOOR.w*Math.cos(a),-M+DOOR.w*Math.sin(a)];}).concat([[dh[0],-M]]));
+function label(text,x,z){
+  const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
+  g.font='600 60px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=12;g.strokeStyle='#e4e1da';g.strokeText(text,128,48);g.fillStyle='#2b2824';g.fillText(text,128,48);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));
+  s.scale.set(0.8,0.3,1);s.position.set(x,0.05,z);quotes.add(s);
+}
+function dim(x0,z0,x1,z1){                 /* quota orizzontale o verticale */
+  const hor=z0===z1,k=0.07;line(quotes,[[x0,z0],[x1,z1]]);
+  for(const [x,z] of [[x0,z0],[x1,z1]])line(quotes,hor?[[x,z-k],[x,z+k]]:[[x-k,z],[x+k,z]]);
+  label(cm(Math.hypot(x1-x0,z1-z0)),(x0+x1)/2,(z0+z1)/2);
+}
+dim(-M,M-0.35,M,M-0.35);dim(-M+0.40,-M,-M+0.40,M);
+dim(dh[0],-M-0.40,dh[2],-M-0.40);dim(E+0.25,wh[0],E+0.25,wh[2]);
+
+/* ---------- viste: 'in' guarda attorno da un punto, 'out' ruota attorno alla stanza ---------- */
+const VIEWS={
+  insieme:{t:'Porta e finestra',p:[-M+0.35,1.60,M-0.35],a:[M*0.55,1.15,-M]},
+  porta:{t:'Porta',p:[DOOR.off,1.60,M-0.40],a:[DOOR.off,1.20,-M]},
+  finestra:{t:'Finestra',p:[-M+0.40,1.60,WIN.off],a:[M,1.40,WIN.off]},
+  ingresso:{t:"Dall'ingresso",p:[DOOR.off,1.60,-M+0.25],a:[0,1.15,M]},
+  pianta:{t:'Pianta',o:[0,0.001,6.2]},
+  d3:{t:'Vista 3D',o:[-0.75,0.85,6.2]}
+};
+let view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
+let theta=0,phi=0.8,dist=6;                 /* 'out' */
+const pos=new THREE.Vector3();
+let dirty=true;
+function setView(v){
+  view=v;const d=VIEWS[v];zoom=1;
+  if(d.p){pos.set(...d.p);const e=new THREE.Vector3(...d.a).sub(pos);yaw=Math.atan2(-e.x,-e.z);pitch=Math.atan2(e.y,Math.hypot(e.x,e.z));}
+  else{[theta,phi,dist]=d.o;}
+  $('title').textContent='Salotto · '+d.t;$('info').hidden=true;
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  dirty=true;
+}
+function place(){
+  const asp=innerWidth/innerHeight,inside=!!VIEWS[view].p;
+  camera.aspect=asp;
+  if(inside){
+    camera.fov=Math.min(100,(asp<1?82:62)*zoom);
+    camera.position.copy(pos);camera.rotation.set(pitch,yaw,0,'YXZ');
+  }else{
+    camera.fov=45;
+    const d=dist*zoom*Math.max(1,1.05/asp),t=new THREE.Vector3(0,view==='pianta'?0:0.9,0);
+    camera.position.set(t.x+d*Math.sin(phi)*Math.sin(theta),t.y+d*Math.cos(phi),t.z+d*Math.sin(phi)*Math.cos(theta));
+    camera.lookAt(t);
+  }
+  camera.updateProjectionMatrix();
+  /* si nascondono soffitto e pareti che stanno fra l'osservatore e la stanza */
+  const c=camera.position,above=c.y>H,flat=view==='pianta'; /* in pianta nessuna parete: restano i muri in sezione */
+  ceil.visible=!above;
+  gDoor.visible=!flat&&c.z>-M;gBack.visible=!flat&&c.z<M;gWin.visible=!flat&&c.x<M;gLeft.visible=!flat&&c.x>-M;
+  plan.visible=above;quotes.visible=view==='pianta';
+}
+
+/* ---------- comandi ---------- */
+const pts=new Map();let moved=0,pinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;});
+canvas.addEventListener('pointermove',e=>{
+  const o=pts.get(e.pointerId);if(!o)return;
+  const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size===1){
+    if(VIEWS[view].p){yaw+=dx*0.0045;pitch=Math.max(-1.3,Math.min(1.3,pitch+dy*0.0045));}
+    else{theta-=dx*0.006;phi=Math.max(0.001,Math.min(1.5,phi-dy*0.006));}
+  }else if(pts.size===2){
+    const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(pinch)setZoom(pinch/d);pinch=d;
+  }
+  dirty=true;
+});
+function setZoom(k){zoom=Math.max(0.35,Math.min(1.6,zoom*k));dirty=true;}
+function up(e){
+  if(!pts.delete(e.pointerId))return;pinch=0;
+  if(e.type==='pointerup'&&!pts.size&&moved<8)tap(e.clientX,e.clientY);
+}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(Math.exp(e.deltaY*0.001));},{passive:false});
+const ray=new THREE.Raycaster();
+const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
+function tap(x,y){
+  ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);
+  const hit=ray.intersectObjects(pickable).find(h=>shown(h.object));
+  $('info').hidden=!hit;
+  if(hit)[$('it').textContent,$('is').textContent]=hit.object.userData.info;
+}
+document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+const open={door:[0,0],win:[0,0]};          /* [attuale, richiesto] da 0 a 1 */
+function toggle(btn,k,name){btn.addEventListener('click',()=>{const o=open[k];o[1]=1-o[1];btn.textContent=(o[1]?'Chiudi ':'Apri ')+name;btn.classList.toggle('on',!!o[1]);dirty=true;});}
+toggle($('bDoor'),'door','porta');toggle($('bWin'),'win','finestra');
+
+function resize(){renderer.setSize(innerWidth,innerHeight,false);dirty=true;}
+addEventListener('resize',resize);resize();setView('insieme');
+
+let last=performance.now();
+(function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,Math.max(0,((now||last)-last)/1000));last=now||last;
+  for(const o of Object.values(open))if(o[0]!==o[1]){const s=dt*1.6;o[0]=o[1]>o[0]?Math.min(o[1],o[0]+s):Math.max(o[1],o[0]-s);dirty=true;}
+  if(!dirty)return;dirty=false;
+  const ease=t=>t*t*(3-2*t);
+  leaf.rotation.y=-ease(open.door[0])*Math.PI*0.48;
+  sashes.forEach(({g,s})=>{g.rotation.y=s*ease(open.win[0])*Math.PI*0.45;});
+  place();renderer.render(scene,camera);
+  if(Object.values(open).some(o=>o[0]!==o[1]))dirty=true;
+})();
+}
+})();
+</script>
+</body>
+</html>

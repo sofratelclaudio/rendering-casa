@@ -14,9 +14,9 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
   canvas{display:block;touch-action:none}
 
-  #intro{position:fixed;inset:0;z-index:40;background:#e9e6e0;display:flex;align-items:center;
+  #intro{position:fixed;inset:0;z-index:40;background:#e9e6e0;display:flex;align-items:flex-start;
     justify-content:center;padding:20px;overflow:auto}
-  #intro .card{max-width:560px;width:100%;background:#fbf9f5;border-radius:16px;padding:20px;
+  #intro .card{margin:auto;max-width:560px;width:100%;background:#fbf9f5;border-radius:16px;padding:20px;
     box-shadow:0 1px 2px rgba(40,35,30,.07)}
   #intro h1{margin:0 0 6px;font-size:25px;font-weight:650;letter-spacing:-.01em}
   #intro p{margin:0 0 14px;color:var(--txt2);font-size:14.5px;line-height:1.45}
@@ -26,10 +26,15 @@
     color:#f7f3ec;font-weight:600;font-size:14.5px}
   .note{margin-top:12px;font-size:11.5px;color:#8a8278;line-height:1.5}
 
-  #top{position:fixed;top:0;left:12px;z-index:20;max-width:calc(100% - 24px);
+  #top{position:fixed;top:0;left:12px;z-index:20;max-width:calc(100% - 130px);
     margin-top:calc(12px + env(safe-area-inset-top));background:var(--panel);border-radius:10px;padding:8px 12px}
   #top .t{font-size:14px;font-weight:600}
   #top .s{font-size:12px;color:var(--txt2);margin-top:2px}
+
+  .idx{display:inline-block;border-radius:999px;padding:10px 15px;font-size:14px;line-height:1;text-decoration:none;background:var(--chip);color:var(--txt)}
+  .idx:focus-visible{outline:2px solid #34302b;outline-offset:2px}
+  #bIndex{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:20}
+  #intro .idx{background:#ece8e0;margin-bottom:16px}
 
   #ui{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 0 max(10px,env(safe-area-inset-bottom));
     display:flex;flex-direction:column;gap:7px}
@@ -56,6 +61,7 @@
 
 <div id="intro" style="display:none">
   <div class="card">
+    <a class="idx" href="index.html">← Indice</a>
     <h1>La cucina</h1>
     <p>Modello 3D ricostruito dagli schemi a mano (fogli Effeti) e dal render di riferimento.
        Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli.</p>
@@ -75,6 +81,8 @@
   <div class="t" id="topTitle">Cucina · vista d'ingresso</div>
   <div class="s">Trascina per ruotare · pizzica per lo zoom · tocca un elemento</div>
 </div>
+
+<a class="idx" id="bIndex" href="index.html">← Indice</a>
 
 <div id="info"><span class="x" id="infoX">×</span><h3 id="infoT"></h3><p id="infoP"></p></div>
 
