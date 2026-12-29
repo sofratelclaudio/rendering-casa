@@ -82,7 +82,6 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
       <button class="card" data-room="terra">
         <svg viewBox="-20 -18 272 228" aria-hidden="true">
           <rect x="152" y="0" width="80" height="100" fill="#dde5e6"/>
-          <rect x="0" y="182" width="10" height="10" fill="#cfc9c0"/>
           <rect x="28" y="0" width="36" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
           <rect x="94" y="0" width="36" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
           <rect x="25" y="148" width="100" height="44" fill="#d9c7b3" stroke="#8a8278" stroke-width="1.2"/>
@@ -98,9 +97,8 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
       <button class="card" data-room="primo">
         <svg viewBox="-20 -18 307 208" aria-hidden="true">
           <rect x="0" y="0" width="110" height="75" fill="#c9b3a2"/>
-          <rect x="135.5" y="0" width="37" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
-          <rect x="201.5" y="0" width="37" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
-          <rect x="257" y="0" width="10" height="10" fill="#cfc9c0"/>
+          <rect x="131" y="0" width="37" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
+          <rect x="199" y="0" width="37" height="52" rx="9" fill="#fff" stroke="#8a8278" stroke-width="1.2"/>
           <rect x="143" y="128" width="100" height="44" fill="#cfc8bf" stroke="#8a8278" stroke-width="1.2"/>
           <rect x="170" y="134" width="40" height="30" rx="5" fill="#fff" stroke="#8a8278" stroke-width="1"/>
           <rect x="93" y="168" width="30" height="4" fill="#fff" stroke="#8a8278" stroke-width="1"/>
@@ -219,7 +217,7 @@ function tiles120(name,base,grout,o){
 const TILES={
   pav07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 60 cm',mk:()=>{const t=lastreTex(Object.assign({aniso,onload:tilesReady},PAVIMENTO_GC07));t.repeat.set(1/2.4,1/2.4);return std({map:t,roughness:0.64,metalness:0,envMapIntensity:0.45});}},
   gc07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc07-60x120','rgb(234,231,224)','rgb(204,200,192)',{roughness:0.64,envMapIntensity:0.45})},
-  gc01:{n:'Mirage Glocal GC01 SP Clear, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc01','rgb(214,210,201)','rgb(188,184,176)',{roughness:0.62,envMapIntensity:0.5})},
+  gc01:{n:'Mirage Glocal GC01 SP Clear, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc01','rgb(245,243,238)','rgb(216,213,206)',{roughness:0.62,envMapIntensity:0.5})},
   beat:{n:'Naxos Bold Beat, naturale rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('corten','rgb(111,98,82)','rgb(84,76,66)',{roughness:0.48,metalness:0.05,envMapIntensity:0.7})},
   framm:{n:'Naxos Pictura Frammenti, soft rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('damasco','rgb(231,223,215)','rgb(200,193,185)',{roughness:0.55,envMapIntensity:0.55})}
 };
@@ -327,7 +325,7 @@ function buildMoon(o){
    finestra formano un unico mobile con cassetto; oltre, la mensola e' sagomata da 130 cm
    sul lato muro a 100 cm sul lato interno con raccordo curvo, senza spigoli vivi ---------- */
 function buildShelves(o){
-  const D=o.D,x0=o.x0,dep=0.40,th=0.03,col=o.col||0,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
+  const D=o.D,x0=o.x0,dep=0.40,th=0.03,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
   const gr=new THREE.Group();R.add(gr);
   gr.userData.info={t:'Mobile con cassetto e mensola sagomata',s:'Due piani in legno profondi 40 cm, piano superiore a 70 cm da terra: nei primi 90 cm dalla parete della finestra formano un unico mobile con cassetto; oltre, la mensola \u00e8 sagomata da 115 cm sul lato muro a 85 cm sul lato interno (parte frontale accorciata di 5 cm), con angolo frontale arrotondato entro 50 cm dal centro del lavabo. Il primo piano \u00e8 sagomato attorno alla colonna in cartongesso'};
   /* profilo in pianta: u lungo la parete a partire dalla finestra, v profondita' dal muro.
@@ -335,14 +333,11 @@ function buildShelves(o){
      entro 50 cm dal centro del lavabo preso sulla parete (cx, D), non nel bacino */
   const prof=()=>{
     const p=new THREE.Shape();
-    p.moveTo(col,0);
+    p.moveTo(0,0);
     p.lineTo(LW-FR,0);
     p.quadraticCurveTo(LW,0,LW,FR);
     p.bezierCurveTo(LW,FR+0.08,LW-0.08,dep,LF,dep);
     p.lineTo(0,dep);
-    p.lineTo(0,col);
-    p.lineTo(col,col);
-    p.lineTo(col,0);
     return p;
   };
   const shape=prof();
@@ -352,9 +347,9 @@ function buildShelves(o){
   shelf(yT);shelf(yB);
   /* corpo del mobile: fianchi, schiena e cassetto reali fra i due piani, nei primi 100 cm */
   const cy0=yB,cy1=yT-th;
-  bx(x0,x0+0.018,cy0,cy1,D-dep,D-col,o.mat,gr);
+  bx(x0,x0+0.018,cy0,cy1,D-dep,D,o.mat,gr);
   bx(x0+CAB-0.018,x0+CAB,cy0,cy1,D-dep,D,o.mat,gr);
-  bx(x0+col,x0+CAB-0.018,cy0,cy1,D-0.018,D,o.mat,gr);
+  bx(x0+0.018,x0+CAB-0.018,cy0,cy1,D-0.018,D,o.mat,gr);
   const dw=new THREE.Group();gr.add(dw);
   dw.userData.info={t:'Cassetto del mobile',s:'Cassetto a tutta larghezza nei primi 90 cm dalla parete della finestra, a filo parete, apertura a pressione; profondit\u00e0 utile 17 cm per lasciare libero lo scarico del lavabo'};
   {
@@ -427,14 +422,6 @@ function buildShelves(o){
 }
 
 /* ---------- plasterboard duct casing 10 x 10, floor to ceiling ---------- */
-function buildColumn(x0,z0,label){
-  const g=new THREE.Group();R.add(g);
-  g.userData.info={t:'Colonna in cartongesso 10 \u00d7 10 cm',s:label};
-  bx(x0,x0+0.10,0,H,z0,z0+0.10,M.plaster,g);
-  bx(x0-0.002,x0+0.102,1.198,1.21,z0-0.002,z0+0.102,M.alu,g,false);
-  return {group:g,rect:[x0,x0+0.10,z0,z0+0.10]};
-}
-
 /* ---------- mobiletto bianco a due ante scorrevoli, incassato in una resede ----------
    Il vano sta nello spessore del muro: o.dep e' la profondita' dell'incavo, o.z0/o.z1 la
    larghezza lungo la parete, o.y0/o.y1 le quote. Le due ante corrono su due binari
@@ -929,15 +916,11 @@ function buildTerra(lav){
   gintonicWall(AG,(X0+W)/2,1.10,0.006);
   handShower(AG,W-0.11,0.02,0,-0.29);
 
-  /* plasterboard duct casing in the corner between the vanity and the window wall */
-  const col=buildColumn(0,D-0.10,'Nell\u2019angolo tra il lavabo e la parete della finestra, copre una tubazione');
   /* due mensole in legno con lavabo sospeso: a scelta 1 = Ideal Standard i.life A 60, 2 = i.life A 65 */
   const wood=woodMat([168,136,104]);
-  const sh=buildShelves({x0:0,cx:0.70,top:0.70,col:0.10,D:D,mat:wood,basin:['ilife60','ilife65'][lav-1]});
+  const sh=buildShelves({x0:0,cx:0.70,top:0.70,D:D,mat:wood,basin:['ilife60','ilife65'][lav-1]});
   let furn=sh.polys,dxfFurn=furn.map(p=>({poly:p,y0:sh.y0,y1:sh.y1,label:'Mensole e lavabo'}));
   const MX0=0.30,MW=0.80;
-  furn=furn.concat([rectPoly(col.rect)]);
-  dxfFurn=dxfFurn.concat([{poly:rectPoly(col.rect),y0:0,y1:H,label:'Colonna impianti'}]);
   /* mobiletto a due ante scorrevoli dentro la resede, da 4 cm da terra fino
      a filo sotto il davanzale (che parte da WY0-0.005) */
   const CABY0=0.04,CABY1=WY0-0.01;
@@ -1072,8 +1055,8 @@ function buildPrimo(){
   }
 
   /* File 2.0 wall hung WC FLV004 + bidet FLB001 */
-  /* spazi uguali: bordo del piatto doccia (x=SX) | bidet | WC | colonna impianti (x=W-0.10) */
-  const SG=(W-0.10-SX-2*0.37)/3,BX=SX+SG+0.185,WX=BX+0.37+SG;
+  /* spazi uguali: bordo del piatto doccia (x=SX) | bidet | WC | parete della finestra (x=W) */
+  const SG=(W-SX-2*0.37)/3,BX=SX+SG+0.185,WX=BX+0.37+SG;
   file2WC(WX,'lato finestra');
   const fp=new THREE.Group();AG.add(fp);fp.userData.info={t:'Placca di scarico',s:'Per la cassetta a incasso del vaso sospeso (indicativa)'};
   bx(WX-0.125,WX+0.125,0.98,1.14,0.006,0.014,M.white,fp);bx(WX-0.11,WX-0.005,0.995,1.125,0.014,0.017,M.alu,fp);bx(WX+0.005,WX+0.11,0.995,1.125,0.014,0.017,M.alu,fp);
@@ -1115,9 +1098,6 @@ function buildPrimo(){
   const moP=buildMoon({x0:VX,yb:0.35,len:VL,center:true,D:D,mat:nocciola,name:'nocciola tinta unita'});
   let furn=moP.rects.map(rectPoly);
   let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile MOON'}));
-  const col=buildColumn(W-0.10,0,'Nell\u2019angolo tra il vaso e la parete della finestra, copre una tubazione');
-  furn=furn.concat([rectPoly(col.rect)]);
-  dxfFurn=dxfFurn.concat([{poly:rectPoly(col.rect),y0:0,y1:H,label:'Colonna impianti'}]);
   const mr=mirrorRig([VC,1.5,0.9]);
   const mg=new THREE.Group();BG.add(mg);mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:Math.round(VL*100)+' \u00d7 87 cm, da 120 a 207 cm da terra, lampada da 60 cm, allineato al mobile'};
   bx(VX,VX+VL,1.20,2.07,D-0.024,D-0.003,M.alu,mg);

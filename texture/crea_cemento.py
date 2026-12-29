@@ -8,9 +8,9 @@ from PIL import Image
 
 W, H = 1024, 2048
 # nome: (colore medio, deviazione standard della luminosità, altezza, semi). Valori dai campioni del catalogo,
-# tranne il colore del GC 07: chiaro per scelta, non quello del catalogo (173, 160, 141)
+# tranne i colori, schiariti per scelta: a catalogo GC 01 = (214, 210, 201) con deviazione 5.1, GC 07 = (173, 160, 141)
 TIPI = {
-    "gc01": ((214, 210, 201), 5.1, H, (101, 202, 303)),
+    "gc01": ((245, 243, 238), 3.6, H, (101, 202, 303)),
     "gc07": ((234, 231, 224), 3.3, W, (411, 422, 433, 444)),
     "gc07-60x120": ((234, 231, 224), 3.3, H, (511, 522, 533)),
 }
