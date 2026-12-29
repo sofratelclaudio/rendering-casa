@@ -215,31 +215,32 @@ let tilesT=0;
 function tilesReady(){dirty=true;clearTimeout(tilesT);tilesT=setTimeout(()=>{if(cur){updateShadows();capture();dirty=true;}},60);}
 /* lastre 60 x 120 in orizzontale: griglia di 2.4 x 2.4 m, le uv dei piani sono in metri */
 function tiles120(name,base,grout,o){
-  const t=lastreTex({files:[1,2,3].map(k=>name+'-'+k),cols:2,rows:4,tw:1.2,th:0.6,base,grout,aniso,onload:tilesReady});
+  const t=lastreTex({files:[1,2,3].map(k=>name+'-'+k),cols:2,rows:4,tw:1.2,th:0.6,base,grout,fuga:3.8,aniso,onload:tilesReady});
   t.repeat.set(1/2.4,1/2.4);return std(Object.assign({map:t,metalness:0},o));
 }
 const TILES={
-  pav07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 60 cm',mk:()=>{const t=lastreTex(Object.assign({aniso,onload:tilesReady},PAVIMENTO_GC07));t.repeat.set(1/2.4,1/2.4);return std({map:t,roughness:0.64,metalness:0,envMapIntensity:0.45});}},
-  gc07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc07-60x120','rgb(234,231,224)','rgb(204,200,192)',{roughness:0.64,envMapIntensity:0.45})},
-  gc01:{n:'Mirage Glocal GC01 SP Clear, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc01','rgb(245,243,238)','rgb(216,213,206)',{roughness:0.62,envMapIntensity:0.5})},
-  beat:{n:'Naxos Bold Beat, naturale rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('corten','rgb(111,98,82)','rgb(84,76,66)',{roughness:0.48,metalness:0.05,envMapIntensity:0.7})},
-  framm:{n:'Naxos Pictura Frammenti, soft rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('damasco','rgb(231,223,215)','rgb(200,193,185)',{roughness:0.55,envMapIntensity:0.55})}
+  gc07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc07-60x120','rgb(234,231,224)','rgb(174,169,159)',{roughness:0.64,envMapIntensity:0.45})},
+  gc01:{n:'Mirage Glocal GC01 SP Clear, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc01','rgb(245,243,238)','rgb(186,182,174)',{roughness:0.62,envMapIntensity:0.5})},
+  beat:{n:'Naxos Bold Beat, naturale rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('corten','rgb(111,98,82)','rgb(56,50,43)',{roughness:0.48,metalness:0.05,envMapIntensity:0.7})},
+  framm:{n:'Naxos Pictura Frammenti, soft rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('damasco','rgb(231,223,215)','rgb(170,162,153)',{roughness:0.55,envMapIntensity:0.55})}
 };
 const tileMat=k=>memo('tile_'+k,TILES[k].mk);
 /* configurazioni dei rivestimenti, uguali nei due bagni: doccia, pareti, pavimento */
 const CFG=[
-  {doccia:'beat',pareti:'gc07',pav:'pav07'},
-  {doccia:'framm',pareti:'gc01',pav:'pav07'},
+  {doccia:'beat',pareti:'gc07',pav:'gc07'},
+  {doccia:'framm',pareti:'gc01',pav:'gc07'},
   {doccia:'beat',pareti:'gc07',pav:'beat'},
   {doccia:'framm',pareti:'gc01',pav:'framm'}
 ];
+/* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
+function floorAlongDoor(m){const uv=m.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i));}
 function applyTiles(r,i){
   const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
   put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino a 240 cm. ');
   put(r.tiles.pareti,c.pareti,'Pareti: fino a 240 cm dietro il lavabo, fino a 120 cm sulle altre. ');
-  put([r.tiles.pav],c.pav,'Pavimento. ');
+  put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
-  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+(c.pav==='pav07'?' 60x60':' 60x120');
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120';
 }
 function woodMat(rgb){return memo('wood'+rgb.join('_'),()=>{const t=grooveTex(rgb);return std({map:t.map,bumpMap:t.bump,bumpScale:0.0006,roughness:0.62,envMapIntensity:0.5});});}
 
@@ -837,8 +838,8 @@ function buildTerra(lav){
   const tk=0.10,tl=0.34,HT=H+0.12,NICHE=0.20;
   /* il pavimento prosegue dentro la resede (x:-NICHE-0, z:0-0.625), altrimenti in fondo
      all'incavo si vedrebbe il massetto invece del gres */
-  const fl=planeFrom([[0,0],[W,0],[W,D],[-NICHE,D],[-NICHE,D-0.625],[0,D-0.625]],null,tileMat('pav07'));
-  fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);
+  const fl=planeFrom([[0,0],[W,0],[W,D],[-NICHE,D],[-NICHE,D-0.625],[0,D-0.625]],null,tileMat('gc07'));
+  fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);floorAlongDoor(fl);
   bx(-tl,W+tk,0,HT,-tk,0,M.plaster,AG);
   bx(-tl,W+tk,0,H+GH+0.12,D,D+tk,M.plaster,BG);
   /* resede profonda 20 cm solo sotto il davanzale (z:0-0.625, y:0-WY0), dove sta il mobiletto:
@@ -996,7 +997,7 @@ function buildPrimo(){
   const tL=planeFrom([[0,0],[D-DZ1,0],[D-DZ1,DH],[D-DZ0,DH],[D-DZ0,0],[D,0],[D,H],[0,H]],null,M.paint);tL.rotation.y=Math.PI/2;tL.position.set(0.002,0,D);LG.add(tL);
   const tR=planeFrom(rect(D,H),[[WZ0,WY0,WZ1,WY1]],M.paint);tR.rotation.y=-Math.PI/2;tR.position.set(W-0.002,0,0);RG.add(tR);
   [tA,tB,tL,tR].forEach(m=>m.userData.info=PAINT);
-  const fl=planeFrom(rect(W,D),null,tileMat('pav07'));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);
+  const fl=planeFrom(rect(W,D),null,tileMat('gc07'));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);floorAlongDoor(fl);
   const tk=0.10,te=0.30,HT=H+0.12;
   bx(-tk,W+te,0,HT,-tk,0,M.plaster,AG);
   bx(-tk,W+te,0,H+GH+0.12,D,D+tk,M.plaster,BG);

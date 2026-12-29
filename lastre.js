@@ -1,13 +1,13 @@
 /* Texture delle mattonelle, comune a tutte le pagine: compone le lastre di texture/ in una griglia con le fughe.
    o.files: nomi delle lastre (senza .jpg); o.cols, o.rows: lastre nella griglia; o.tw, o.th: misure di una lastra in metri
    (le lastre 60 x 120 sono verticali nel file e qui vengono girate in orizzontale); o.base: colore finché caricano;
-   o.grout: colore delle fughe; o.aniso; o.onload: chiamata quando la texture è pronta. Il repeat lo imposta chi la usa. */
+   o.grout: colore delle fughe; o.fuga: loro spessore in pixel (2.2 se manca); o.aniso; o.onload: chiamata quando la texture è pronta. Il repeat lo imposta chi la usa. */
 function lastreTex(o){
   const W=2048,pxm=W/(o.cols*o.tw),H=Math.round(o.rows*o.th*pxm),tw=W/o.cols,th=H/o.rows;
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const g=c.getContext('2d');g.fillStyle=o.base;g.fillRect(0,0,W,H);
   const joints=()=>{
-    const f=2.2;g.fillStyle=o.grout;
+    const f=o.fuga||2.2;g.fillStyle=o.grout;
     for(let i=0;i<=o.cols;i++)g.fillRect(i*tw-f/2,0,f,H);
     for(let j=0;j<=o.rows;j++)g.fillRect(0,j*th-f/2,W,f);
   };
