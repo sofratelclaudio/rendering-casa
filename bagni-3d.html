@@ -312,7 +312,11 @@ function buildMoon(o){
   const D=o.D,x0=o.x0,yb=o.yb,len=o.len||1.0,hf=len/2,cx=x0+hf,b=o.center?0:-(hf-0.32);
   const van=new THREE.Group();R.add(van);
   van.userData.info={t:'Mobile MOON 041, Mobilduenne',s:'Base sospesa a 2 cassetti L '+Math.round(len*100)+' \u00d7 P 44 \u00d7 H 48,6, finitura '+o.name+' (colore indicativo), consolle in ceramica bianco lucido con vasca '+(o.center?'centrata':'a sinistra e piano d\u2019appoggio')+''};
-  bx(x0+0.002,x0+len-0.002,yb+0.002,yb+0.484,D-0.422,D-0.003,o.mat,van);
+  /* corpo pieno solo sotto la vasca; sopra restano fianchi e schiena, cosi' il mobile non riempie il bacino */
+  bx(x0+0.002,x0+len-0.002,yb+0.002,yb+0.370,D-0.422,D-0.003,o.mat,van);
+  bx(x0+0.002,x0+0.020,yb+0.370,yb+0.484,D-0.422,D-0.003,o.mat,van);
+  bx(x0+len-0.020,x0+len-0.002,yb+0.370,yb+0.484,D-0.422,D-0.003,o.mat,van);
+  bx(x0+0.020,x0+len-0.020,yb+0.370,yb+0.484,D-0.021,D-0.003,o.mat,van);
   bx(x0,x0+len,yb,yb+0.240,D-0.44,D-0.422,o.mat,van);bx(x0,x0+len,yb+0.246,yb+0.486,D-0.44,D-0.422,o.mat,van);
   bx(x0+0.004,x0+len-0.004,yb+0.240,yb+0.246,D-0.43,D-0.425,M.gap,van,false);
   bx(x0+0.004,x0+len-0.004,yb+0.486,yb+0.492,D-0.43,D-0.425,M.gap,van,false);
