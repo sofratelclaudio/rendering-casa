@@ -14,6 +14,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#e4e1da;font-family:-a
 .idx{display:inline-block;border-radius:999px;padding:10px 15px;font-size:14px;line-height:1;text-decoration:none;background:rgba(251,249,245,.93);color:#2b2824}
 .idx:focus-visible{outline:2px solid #34302b;outline-offset:2px}
 #bIndex{position:fixed;right:12px;top:calc(54px + env(safe-area-inset-top))}
+#bInfo{position:fixed;right:12px;top:calc(96px + env(safe-area-inset-top))}
+/* senza "Info": in alto solo il nome del bagno, nessuna scheda in basso */
+body:not(.withinfo) .tag #gap,body:not(.withinfo) .tag #help,body:not(.withinfo) #info{display:none!important}
 .h-in .idx{margin-bottom:18px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -37,15 +40,16 @@ button:focus-visible{outline:2px solid #34302b;outline-offset:2px}
 .card .go{align-self:flex-start;background:#34302b;color:#f7f3ec;border-radius:999px;padding:9px 14px;font-size:13.5px;line-height:1}
 #load{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#e4e1da;font-size:15px;color:#5d574f;padding:24px;text-align:center}
 #load[hidden]{display:none}
-.tag,#bHome,#bIndex,.bar,#info{transition:opacity .4s ease}
-body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
+.tag,#bHome,#bIndex,#bInfo,.bar,#info{transition:opacity .4s ease}
+body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="tag"><b id="title">Bagno</b><span id="gap"></span>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
+<div class="tag"><b id="title">Bagno</b><span id="gap"></span><span id="help">Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</span></div>
 <button id="bHome">Cambia bagno</button>
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
+<button id="bInfo" aria-pressed="false">Info</button>
 <div id="info"><b id="it"></b><span id="is"></span></div>
 <div class="bar">
   <div class="row" id="views">
@@ -1209,7 +1213,8 @@ function pan(dx,dy){
 
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
-function showInfo(i){$('it').textContent=i.t;$('is').textContent=i.s;$('info').style.display='block';}
+let infoOn=false;   /* tasto Info */
+function showInfo(i){if(!infoOn)return;$('it').textContent=i.t;$('is').textContent=i.s;$('info').style.display='block';}
 function hideInfo(){$('info').style.display='none';}
 function pickAt(x,y){
   if(!cur)return;
@@ -1373,7 +1378,7 @@ window.addEventListener('resize',()=>{
 /* ---------- home page and room switching ---------- */
 /* curCfg: rivestimenti (1-4), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
 const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
-function setTitle(){$('title').textContent=cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
+function setTitle(){$('title').textContent=!infoOn?cur.name:cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
 function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
 function openRoom(key,lav,keepView){
   curKey=key;curLav=lav||1;if(!keepView)curCfg=1;
@@ -1414,6 +1419,11 @@ $('bDxf').addEventListener('click',()=>{
 });
 $('bPlanQuota').addEventListener('click',exportPlanWithQuota);
 $('bHome').addEventListener('click',openHome);
+$('bInfo').addEventListener('click',()=>{
+  infoOn=!infoOn;document.body.classList.toggle('withinfo',infoOn);
+  $('bInfo').classList.toggle('on',infoOn);$('bInfo').setAttribute('aria-pressed',infoOn);
+  hideInfo();if(cur)setTitle();
+});
 
 /* ---------- loop ---------- */
 let last=performance.now();
