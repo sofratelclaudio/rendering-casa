@@ -16,6 +16,10 @@
 
   #intro{position:fixed;inset:0;z-index:40;background:#e9e6e0;display:flex;align-items:flex-start;
     justify-content:center;padding:20px;overflow:auto}
+  /* senza "Info": in alto solo il nome della stanza, nessuna scheda */
+  body:not(.withinfo) #top .s,body:not(.withinfo) #info{display:none!important}
+  body.withinfo #top{cursor:pointer}
+  #bInfo.on{background:var(--chip-on);color:#f7f3ec}
   #intro .card{margin:auto;max-width:560px;width:100%;background:#fbf9f5;border-radius:16px;padding:20px;
     box-shadow:0 1px 2px rgba(40,35,30,.07)}
   #intro h1{margin:0 0 6px;font-size:25px;font-weight:650;letter-spacing:-.01em}
@@ -77,12 +81,12 @@
 </div>
 
 <div id="top" style="display:none">
-  <div class="t" id="topTitle">Cucina · vista d'ingresso</div>
-  <div class="s">Trascina per ruotare · pizzica per lo zoom · tocca un elemento</div>
+  <div class="t" id="topTitle">Cucina</div>
+  <div class="s">Trascina per ruotare · pizzica per lo zoom · tocca un elemento · <u>descrizione</u></div>
 </div>
 
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
-<button class="idx" id="bInfo">Info</button>
+<button class="idx" id="bInfo" aria-pressed="false">Info</button>
 
 <div id="info"><span class="x" id="infoX">×</span><h3 id="infoT"></h3><p id="infoP"></p></div>
 
@@ -168,6 +172,7 @@ let renderer, scene, camera, raycaster = new THREE.Raycaster();
 let gKitchen, gImpianti, gQuote, ledMats = [], doors = [], winLeaves = [];
 let amb, sun, warm, spots = [], hoodLight;
 let cfg = 0, sera = false, showImp = false, showQuote = false, aperte = false, winOpen = false;
+let infoOn = false, viewName = '';
 let aniso = 1;
 
 /* ---------- texture procedurali ---------- */
@@ -744,7 +749,7 @@ let camT = new THREE.Vector3(), tgt = new THREE.Vector3(), tgtT = new THREE.Vect
 function setView(k){
   const v = VIEWS[k];
   camT.set(v.p[0], v.p[1], v.p[2]); tgtT.set(v.t[0], v.t[1], v.t[2]);
-  document.getElementById('topTitle').textContent = 'Cucina · ' + v.n;
+  viewName = v.n; setTitle();
   if(!camera.userData.init){ camera.position.copy(camT); tgt.copy(tgtT); camera.userData.init=1; }
 }
 
@@ -778,7 +783,14 @@ function addEvents(){
   });
 
   const intro=document.getElementById('intro');
-  document.getElementById('bInfo').onclick = ()=>{ intro.style.display='flex'; intro.scrollTop=0; };
+  const bInfo=document.getElementById('bInfo');
+  bInfo.onclick = ()=>{
+    infoOn=!infoOn; document.body.classList.toggle('withinfo',infoOn);
+    bInfo.classList.toggle('on',infoOn); bInfo.setAttribute('aria-pressed',infoOn);
+    document.getElementById('info').style.display='none'; setTitle();
+  };
+  /* con Info acceso, il riquadro in alto apre la descrizione completa */
+  document.getElementById('top').onclick = ()=>{ if(infoOn){ intro.style.display='flex'; intro.scrollTop=0; } };
   document.getElementById('go').onclick = ()=>{ intro.style.display='none'; };
   addEventListener('keydown', e=>{ if(e.key==='Escape') intro.style.display='none'; });
   document.getElementById('infoX').onclick = ()=> document.getElementById('info').style.display='none';
@@ -802,11 +814,14 @@ function addEvents(){
     if(a==='ante'){ aperte=!aperte; b.classList.toggle('on',aperte); b.textContent = aperte?'Chiudi ante':'Apri ante'; }
   });
 }
+/* tasto Info: spento all'avvio */
+function setTitle(){ document.getElementById('topTitle').textContent = infoOn ? 'Cucina · ' + viewName : 'Cucina'; }
 function zoom(f){
   const off = camera.position.clone().sub(tgt).multiplyScalar(f), d = off.length();
   if(d>90 && d<1500){ camera.position.copy(tgt.clone().add(off)); camT.copy(camera.position); }
 }
 function pick(e){
+  if(!infoOn) return;
   const m = new THREE.Vector2((e.clientX/innerWidth)*2-1, -(e.clientY/innerHeight)*2+1);
   raycaster.setFromCamera(m, camera);
   const hits = raycaster.intersectObjects(scene.children, true);

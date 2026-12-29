@@ -15,8 +15,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#e4e1da;font-family:-a
 button{flex:0 0 auto}
 button.on{background:#34302b;color:#f7f3ec}
 .tag #gap{display:block;color:#2b2824;margin-bottom:2px}
-.tag,#bIndex,.bar,#info{transition:opacity .4s ease}
-body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
+#bInfo{position:fixed;right:12px;top:calc(54px + env(safe-area-inset-top))}
+/* senza "Info": in alto solo il nome della stanza, nessuna scheda in basso */
+body:not(.withinfo) .tag #gap,body:not(.withinfo) .tag #help,body:not(.withinfo) #info{display:none!important}
+.tag,#bIndex,#bInfo,.bar,#info{transition:opacity .4s ease}
+body.idle .tag,body.idle #bIndex,body.idle #bInfo,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
 .idx:focus-visible,button:focus-visible{outline:2px solid #34302b;outline-offset:2px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -30,8 +33,9 @@ body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointe
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="tag"><b id="title">Salotto</b><span id="gap"></span>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
+<div class="tag"><b id="title">Salotto</b><span id="gap"></span><span id="help">Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</span></div>
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
+<button id="bInfo" aria-pressed="false">Info</button>
 <div id="info" hidden><b id="it"></b><span id="is"></span></div>
 <div class="bar">
   <div class="row" id="views">
@@ -351,7 +355,8 @@ let cam=0,riv=0,cfg=0,night=false,view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in
 let theta=0,phi=0.8,dist=6;                 /* 'out' */
 const pos=new THREE.Vector3();
 let dirty=true;
-function setTitle(){$('title').textContent='Salotto · '+VIEWS[view].t+' — '+FIRE[cfg].code+', '+RIV[riv].n;}
+let infoOn=false;   /* tasto Info */
+function setTitle(){$('title').textContent=!infoOn?'Salotto':'Salotto · '+VIEWS[view].t+' — '+FIRE[cfg].code+', '+RIV[riv].n;}
 function setView(v){
   view=v;const d=VIEWS[v];zoom=1;
   if(d.p){pos.set(...d.p);const e=new THREE.Vector3(...d.a).sub(pos);yaw=Math.atan2(-e.x,-e.z);pitch=Math.atan2(e.y,Math.hypot(e.x,e.z));}
@@ -408,7 +413,7 @@ const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 function tap(x,y){
   ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);
   const hit=ray.intersectObjects(pickable).find(h=>shown(h.object));
-  $('info').hidden=!hit;
+  $('info').hidden=!hit||!infoOn;
   if(hit)[$('it').textContent,$('is').textContent]=hit.object.userData.info;
 }
 document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
@@ -430,6 +435,11 @@ $('bNight').addEventListener('click',()=>{
   hemi.intensity=night?0.22:0.66;sun.intensity=night?0:0.55;fill.intensity=night?0.04:0.16;
   lamp.intensity=night?0.75:0;glow.intensity=night?1.1:0.35;
   scene.background.set(night?0x22252b:0xe4e1da);mSky.color.set(night?0x2b3440:0xdcebf3);dirty=true;
+});
+$('bInfo').addEventListener('click',()=>{
+  infoOn=!infoOn;document.body.classList.toggle('withinfo',infoOn);
+  $('bInfo').classList.toggle('on',infoOn);$('bInfo').setAttribute('aria-pressed',infoOn);
+  $('info').hidden=true;setTitle();
 });
 $('bCam').addEventListener('click',()=>{cam=(cam+1)%CAMINI.length;setCfg();});
 $('bRiv').addEventListener('click',()=>{riv=1-riv;setCfg();});
@@ -508,7 +518,7 @@ function makeDXF(){
   return B.build();
 }
 function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();}
-function say(t,s){$('it').textContent=t;$('is').textContent=s;$('info').hidden=false;}
+function say(t,s){if(!infoOn)return;$('it').textContent=t;$('is').textContent=s;$('info').hidden=false;}
 $('bDxf').addEventListener('click',()=>{
   const name='salotto_'+CAMINI[cam].file+'_'+RIV[riv].file+'.dxf',url=URL.createObjectURL(new Blob([makeDXF()],{type:'application/dxf'}));
   download(name,url);setTimeout(()=>URL.revokeObjectURL(url),2000);
