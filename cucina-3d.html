@@ -451,31 +451,46 @@ function build(){
   while(gKitchen.children.length) gKitchen.remove(gKitchen.children[0]);
   ledMats = [M.dl]; doors = [];
   buildBasiB(); buildBasiA(); buildTop(); buildColonne(); buildPensili(); buildTermocucina();
+  /* niente ombre portate sui mobili: le fasce diagonali sembravano sagome e profili che non esistono */
+  gKitchen.traverse(o=>{ if(o.isMesh) o.receiveShadow = false; });
   applyLight();
 }
 
-/* frontale + gola in un unico gruppo, così aprendo il cassetto la maniglia lo segue */
-function frontale(w,h,d,x,y,z,info){
+/* Tutti i mobili sono moduli squadrati: cassa + frontali a filo, senza profili sporgenti. */
+const FG = 0.4;                                        /* fuga fra i frontali */
+const Y_SPLIT = 56, Y_UNDER = H_TOP-DEPTH_T;           /* cassettone 10÷56, cassetto 56÷92 */
+const edgeMat = new THREE.LineBasicMaterial({color:0x6f6a62});
+function edges(mesh, parent){
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), edgeMat);
+  e.position.copy(mesh.position); e.raycast = ()=>{}; parent.add(e);
+}
+/* frontale + gola (a filo) in un unico gruppo, così aprendo il cassetto la maniglia lo segue.
+   axis 'z': parete cottura, faccia verso +z;  axis 'x': parete lavello, faccia verso +x.
+   a = inizio lungo la parete, w = larghezza, face = filo esterno; low = gola in basso (pensili) */
+function frontale(axis, a, w, y, h, face, info, low){
   const g = new THREE.Group(); gKitchen.add(g);
-  box(w,h,d,M.ante,x,y,z,g,info);
-  box(w-4, 1.6, 1.2, M.gola, x+2, y+h-4, z+d, g);
+  const gy = low ? y+1.2 : y+h-2.8;
+  if(axis==='z'){
+    edges(box(w-FG, h-FG, 2, M.ante, a+FG/2, y+FG/2, face-2, g, info), g);
+    box(w-4, 1.6, 0.3, M.gola, a+2, gy, face, g, info);
+  } else {
+    edges(box(2, h-FG, w-FG, M.ante, face-2, y+FG/2, a+FG/2, g, info), g);
+    box(0.3, 1.6, w-4, M.gola, face, gy, a+2, g, info);
+  }
   return g;
 }
 
 function buildBasiB(){
   RUN_B.forEach(mod=>{
-    if(mod.type==='oven'||mod.type==='fridge') return;
-    if(mod.type==='fill'){
-      /* si ferma sotto il piano, come i corpi delle basi */
-      box(mod.w, H_TOP-H_PLINTH-DEPTH_T, DEPTH_B, M.ante, mod.x0, H_PLINTH, 0, gKitchen, mod.info);
-      return;
-    }
-    box(mod.w, 9, DEPTH_B-6, M.zoccolo, mod.x0, 0, 3, gKitchen);
-    box(mod.w, H_TOP-H_PLINTH-DEPTH_T, DEPTH_B-2, M.corpo, mod.x0, H_PLINTH, 0, gKitchen);
-    const n = mod.w>100 ? 2 : 1, ww = mod.w/n;
+    if(mod.type!=='base' && mod.type!=='hob') return;
+    box(mod.w, H_PLINTH, DEPTH_B-6, M.zoccolo, mod.x0, 0, 3, gKitchen);
+    box(mod.w, Y_UNDER-H_PLINTH, DEPTH_B-2, M.corpo, mod.x0, H_PLINTH, 0, gKitchen, mod.info);
+    /* nel modulo d'angolo si vede solo la parte oltre i 60 cm della parete lavello */
+    const x = Math.max(mod.x0, DEPTH_B), tot = mod.x0+mod.w-x;
+    const n = tot>100 ? 2 : 1, ww = tot/n;
     for(let i=0;i<n;i++){
-      doors.push({m:frontale(ww-1.2, 26, 2, mod.x0+i*ww, 59, DEPTH_B-2, mod.info), axis:'z', open:32});
-      doors.push({m:frontale(ww-1.2, 45, 2, mod.x0+i*ww, 12, DEPTH_B-2, mod.info), axis:'z', open:44});
+      doors.push({m:frontale('z', x+i*ww, ww, Y_SPLIT, Y_UNDER-Y_SPLIT, DEPTH_B, mod.info), axis:'z', open:32});
+      doors.push({m:frontale('z', x+i*ww, ww, H_PLINTH, Y_SPLIT-H_PLINTH, DEPTH_B, mod.info), axis:'z', open:44});
     }
   });
   box(75, 1.2, 50, M.vetro, HOB_X-37.5, H_TOP, 5, gKitchen,
@@ -484,22 +499,22 @@ function buildBasiB(){
 
 function buildBasiA(){
   RUN_A.forEach(mod=>{
-    box(DEPTH_B-6, 9, mod.w, M.zoccolo, 3, 0, mod.z0, gKitchen);
-    box(DEPTH_B-2, H_TOP-H_PLINTH-DEPTH_T, mod.w, M.corpo, 0, H_PLINTH, mod.z0, gKitchen);
-    const front = (h,y)=>{
-      const g = new THREE.Group(); gKitchen.add(g);
-      box(2, h, mod.w-1.2, M.ante, DEPTH_B-2, y, mod.z0, g, mod.info);
-      box(1.4, 1.6, mod.w-6, M.gola, DEPTH_B, y+h-4, mod.z0+3, g);
-      return g;
-    };
+    box(DEPTH_B-6, H_PLINTH, mod.w, M.zoccolo, 3, 0, mod.z0, gKitchen);
+    /* la cassa del lavello si ferma sotto la vasca; sopra restano solo i due fianchi e il traverso */
+    const top = mod.type==='sink' ? H_TOP-DEPTH_T-SINK.dp : Y_UNDER;
+    box(DEPTH_B-2, top-H_PLINTH, mod.w, M.corpo, 0, H_PLINTH, mod.z0, gKitchen, mod.info);
+    if(mod.type==='sink'){
+      box(DEPTH_B-2, Y_UNDER-top, 1.8, M.corpo, 0, top, mod.z0, gKitchen, mod.info);
+      box(DEPTH_B-2, Y_UNDER-top, 1.8, M.corpo, 0, top, mod.z0+mod.w-1.8, gKitchen, mod.info);
+      box(2, Y_UNDER-top, mod.w, M.corpo, DEPTH_B-4, top, mod.z0, gKitchen, mod.info);
+    }
+    const front = (y,h)=>frontale('x', mod.z0, mod.w, y, h, DEPTH_B, mod.info);
     if(mod.type==='dw'){
-      doors.push({m:front(H_TOP-H_PLINTH-DEPTH_T-2, H_PLINTH), axis:'x', open:28});
-    } else if(mod.type==='sink'){
-      front(26,59);   /* pannello fisso: davanti c'è la vasca, non si apre */
-      doors.push({m:front(45,12), axis:'x', open:34});
+      doors.push({m:front(H_PLINTH, Y_UNDER-H_PLINTH), axis:'x', open:28});
     } else {
-      doors.push({m:front(26,59), axis:'x', open:30});
-      doors.push({m:front(45,12), axis:'x', open:40});
+      const up = front(Y_SPLIT, Y_UNDER-Y_SPLIT);   /* nel lavello è un pannello fisso */
+      if(mod.type!=='sink') doors.push({m:up, axis:'x', open:30});
+      doors.push({m:front(H_PLINTH, Y_SPLIT-H_PLINTH), axis:'x', open:mod.type==='sink'?34:40});
     }
   });
   buildLavello();
@@ -509,8 +524,12 @@ function buildBasiA(){
 function buildLavello(){
   const yT = H_TOP-DEPTH_T, yB = yT - SINK.dp, W = 1.5;
   const info = ['Lavello a vasca unica','Incassato nel piano: foro 42 × 70 cm, vasca profonda 18, asse 200 cm sotto la finestra. Presa/scarico sottolavello a quota 45÷50 come da schema.'];
-  /* bordo a filo piano */
-  box(SINK.x1-SINK.x0+5, 1.2, SINK.z1-SINK.z0+5, M.inox, SINK.x0-2.5, yT-1.2, SINK.z0-2.5, gKitchen, info);
+  /* bordo sottile attorno al foro */
+  const bw = SINK.x1-SINK.x0, bl = SINK.z1-SINK.z0;
+  box(2.5, 0.4, bl+5, M.inox, SINK.x0-2.5, H_TOP, SINK.z0-2.5, gKitchen, info);
+  box(2.5, 0.4, bl+5, M.inox, SINK.x1, H_TOP, SINK.z0-2.5, gKitchen, info);
+  box(bw, 0.4, 2.5, M.inox, SINK.x0, H_TOP, SINK.z0-2.5, gKitchen, info);
+  box(bw, 0.4, 2.5, M.inox, SINK.x0, H_TOP, SINK.z1, gKitchen, info);
   /* pareti della vasca */
   box(W, SINK.dp, SINK.z1-SINK.z0, M.inox, SINK.x0, yB, SINK.z0, gKitchen, info);
   box(W, SINK.dp, SINK.z1-SINK.z0, M.inox, SINK.x1-W, yB, SINK.z0, gKitchen, info);
@@ -527,19 +546,14 @@ function buildLavello(){
   const tap = new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,30,16), M.inox);
   tap.position.set(6, H_TOP+16, SINK_Z); gKitchen.add(tap);
   tap.userData.info = ['Miscelatore','Canna alta con bocca girevole, in asse alla vasca.'];
-  const arc = new THREE.Mesh(new THREE.TorusGeometry(9,1.6,10,20,Math.PI/2), M.inox);
-  arc.position.set(6, H_TOP+31, SINK_Z); arc.rotation.y = Math.PI/2; arc.rotation.z = Math.PI;
-  gKitchen.add(arc);
-  const sp = new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,5,14), M.inox);
-  sp.position.set(15, H_TOP+29, SINK_Z); gKitchen.add(sp);
+  box(18, 2.4, 2.4, M.inox, 4.8, H_TOP+29, SINK_Z-1.2, gKitchen);   /* bocca */
 }
 
 function buildTop(){
   const infoA = ['Piano di lavoro · parete lavello','Dall\'angolo fino alla termocucina (295 cm), profondità 60, con foro per il lavello a incasso.'];
-  const infoB = ['Piano di lavoro · parete cottura','Marmo chiaro come nel render, profondità 60, quota 94 (basi a 92 + piano da 2 cm). Si interrompe sulle colonne, che sono a tutta altezza.'];
-  /* il piano corre solo sopra le basi: si ferma alle colonne (215÷335) e riprende sul fianco */
+  const infoB = ['Piano di lavoro · parete cottura','Marmo chiaro come nel render, profondità 60, quota 94 (basi a 92 + piano da 2 cm). Si ferma alle colonne, che sono a tutta altezza.'];
+  /* il piano corre solo sopra le basi: si ferma alle colonne (215÷352) */
   box(215, DEPTH_T, DEPTH_B, M.top, 0, H_TOP-DEPTH_T, 0, gKitchen, infoB);
-  box(352-335, DEPTH_T, DEPTH_B, M.top, 335, H_TOP-DEPTH_T, 0, gKitchen, infoB);
   /* il piano della parete lavello è in quattro pezzi, così il foro della vasca è reale;
      si ferma dove inizia la termocucina, che è un apparecchio a sé */
   /* il piano della Rizzoli RTVE 80 e' largo come il corpo (80): il piano di lavoro arriva fino al suo fianco */
@@ -550,31 +564,33 @@ function buildTop(){
   box(SINK.x1-SINK.x0, DEPTH_T, zE-SINK.z1, M.top, SINK.x0, y, SINK.z1, gKitchen, infoA);
   /* alzatine: seguono il piano, quindi si fermano anche loro su colonne e termocucina */
   box(215, 6, 1.5, M.top, 0, H_TOP, 0, gKitchen);
-  box(352-335, 6, 1.5, M.top, 335, H_TOP, 0, gKitchen);
   box(1.5, 6, zE-DEPTH_B, M.top, 0, H_TOP, DEPTH_B, gKitchen);
 }
 
 function buildColonne(){
   const h = H_TALL;
   RUN_B.forEach(mod=>{
-    if(mod.type!=='oven' && mod.type!=='fridge') return;
-    box(mod.w, 9, DEPTH_B-6, M.zoccolo, mod.x0, 0, 3, gKitchen);
+    if(mod.type!=='oven' && mod.type!=='fridge' && mod.type!=='fill') return;
+    box(mod.w, H_PLINTH, DEPTH_B-6, M.zoccolo, mod.x0, 0, 3, gKitchen);
     box(mod.w, h-H_PLINTH, DEPTH_B-2, M.corpo, mod.x0, H_PLINTH, 0, gKitchen, mod.info);
-    if(mod.type==='oven'){
-      doors.push({m:frontale(mod.w-1.2, 48, 2, mod.x0, H_PLINTH, DEPTH_B-2, mod.info), axis:'z', open:30});
-      /* forno e microonde: frontale in vetro scuro con cornice e maniglia in acciaio */
-      const app = (y,hh,info)=>{
-        box(mod.w-4, hh, 3, M.vetro, mod.x0+2, y, DEPTH_B-2, gKitchen, info);
-        box(mod.w-6, 2.2, 3.4, M.inox, mod.x0+3, y+hh-7, DEPTH_B-2, gKitchen);
-        box(mod.w-10, 2.6, 1.6, M.display, mod.x0+5, y+hh-13, DEPTH_B+1, gKitchen);
+    const anta = (y,y1,info)=>frontale('z', mod.x0, mod.w, y, y1-y, DEPTH_B, info||mod.info);
+    if(mod.type==='fill'){
+      edges(box(mod.w-FG, h-H_PLINTH-FG, 2, M.ante, mod.x0+FG/2, H_PLINTH+FG/2, DEPTH_B-2, gKitchen, mod.info), gKitchen);
+    } else if(mod.type==='oven'){
+      doors.push({m:anta(H_PLINTH, 59), axis:'z', open:30});
+      /* forno e microonde: moduli da incasso a filo delle ante */
+      const app = (y,y1,info)=>{
+        edges(box(mod.w-FG, y1-y-FG, 2, M.vetro, mod.x0+FG/2, y+FG/2, DEPTH_B-2, gKitchen, info), gKitchen);
+        box(mod.w-10, 2, 0.4, M.inox, mod.x0+5, y1-7, DEPTH_B, gKitchen, info);
+        box(16, 2.4, 0.3, M.display, mod.x0+mod.w/2-8, y1-13, DEPTH_B, gKitchen, info);
       };
-      app(62, 55, ['Forno','Vetro scuro e profilo in acciaio, come nel render. Alimentazione a H.90 (schema).']);
-      app(142, 38, ['Microonde / combinato','Alimentazione a H.160 (schema “245 MICRO H.160”).']);
-      doors.push({m:frontale(mod.w-1.2, 30, 2, mod.x0, 186, DEPTH_B-2, mod.info), axis:'z', open:26});
+      app(59, 119, ['Forno','Modulo da incasso alto 60, a filo delle ante. Alimentazione a H.90 (schema).']);
+      app(119, 158, ['Microonde / combinato','Modulo da incasso alto 39. Alimentazione a H.160 (schema “245 MICRO H.160”).']);
+      doors.push({m:anta(158, h), axis:'z', open:26});
     } else {
-      doors.push({m:frontale(mod.w-1.2, 130, 2, mod.x0, 12, DEPTH_B-2,
+      doors.push({m:anta(H_PLINTH, 146,
         ['Frigo a colonna','Anta a pannello integrata come nel render; presa a H.160 (schema “305 FRIGO H.160”).']), axis:'z', open:45});
-      doors.push({m:frontale(mod.w-1.2, h-146, 2, mod.x0, 146, DEPTH_B-2, mod.info), axis:'z', open:28});
+      doors.push({m:anta(146, h), axis:'z', open:28});
     }
   });
 }
@@ -591,13 +607,17 @@ function ledStrip(x,y,z,len,horiz,info){
 function buildPensili(){
   const y = H_WALL_UNIT, hh = HU;
 
-  box(110, hh, DEPTH_W, M.ante, 0, y, 0, gKitchen,
-    ['Pensili parete cottura','Due ante da 55, quota inferiore 145, altezza '+hh+' cm (ipotesi).']);
-  box(1.6, hh, 1.2, M.gola, 54, y, DEPTH_W, gKitchen);
-  box(DEPTH_W, hh, 75, M.ante, 0, y, DEPTH_B, gKitchen,
-    ['Pensile parete lavello','Tra l\'angolo e la finestra. Dopo la finestra, sopra la termocucina, la parete resta libera.']);
+  const infoB = ['Pensili parete cottura','Due ante, quota inferiore 145, altezza '+hh+' cm (ipotesi).'];
+  const infoA = ['Pensili parete lavello','Modulo da 100 a due ante, dall\'angolo alla finestra. Sopra la termocucina la parete resta libera.'];
+  const za = DEPTH_W, la = 100;                        /* parte contro i pensili cottura: nessun vuoto nell'angolo */
+  box(110, hh, DEPTH_W-2, M.corpo, 0, y, 0, gKitchen, infoB);
+  box(DEPTH_W-2, hh, la, M.corpo, 0, y, za, gKitchen, infoA);
+  for(let i=0;i<2;i++){
+    frontale('z', DEPTH_W+i*(110-DEPTH_W)/2, (110-DEPTH_W)/2, y, hh, DEPTH_W, infoB, true);
+    frontale('x', za+i*la/2, la/2, y, hh, DEPTH_W, infoA, true);
+  }
   ledStrip(55, y-1.4, DEPTH_W-2, 110, true);
-  ledStrip(DEPTH_W-2, y-1.4, DEPTH_B+37.5, 75, false);
+  ledStrip(DEPTH_W-2, y-1.4, za+la/2, la, false);
 
   box(90, 26, 50, M.inox, HOB_X-45, 148, 2, gKitchen,
     ['Cappa','Asse 155 cm, attacco elettrico a H.200 come da schema. Nel render è il blocco in acciaio sopra il piano.']);
