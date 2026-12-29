@@ -8,30 +8,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#e4e1da;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#2b2824;-webkit-user-select:none;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.tag{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));max-width:calc(100% - 180px);background:rgba(251,249,245,.9);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#5d574f}
+.tag{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));max-width:calc(100% - 130px);background:rgba(251,249,245,.9);border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;color:#5d574f}
 .tag b{display:block;font-size:14px;font-weight:600;color:#2b2824}
 .idx,button{border:0;border-radius:999px;padding:10px 15px;font:inherit;font-size:14px;line-height:1;background:rgba(251,249,245,.93);color:#2b2824;text-decoration:none;cursor:pointer}
 .idx{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top))}
 button{flex:0 0 auto}
 button.on{background:#34302b;color:#f7f3ec}
-.idx{top:calc(54px + env(safe-area-inset-top))}
-#bHome{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top))}
 .tag #gap{display:block;color:#2b2824;margin-bottom:2px}
-.tag,#bHome,#bIndex,.bar,#info{transition:opacity .4s ease}
-body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
-#home{position:fixed;inset:0;z-index:5;background:#e9e6e0;overflow-y:auto}
-#home[hidden]{display:none}
-.h-in{max-width:780px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px 30px}
-.h-in .idx{position:static;display:inline-block;margin-bottom:18px}
-.h-in h1{font-size:25px;font-weight:650;margin:0 0 6px}
-.h-in p{margin:0 0 20px;font-size:14.5px;line-height:1.45;color:#5d574f}
-.cards{display:grid;grid-template-columns:1fr;gap:12px}
-@media (min-width:640px){.cards{grid-template-columns:1fr 1fr}}
-.card{display:flex;flex-direction:column;gap:12px;width:100%;padding:14px;border-radius:16px;text-align:left;line-height:1.3;background:#fbf9f5}
-.card svg{display:block;width:100%;height:auto;border-radius:10px;background:#f0ede7}
-.card b{display:block;font-size:17px;margin-bottom:4px}
-.card .d{display:block;font-size:13.5px;line-height:1.45;color:#5d574f}
-.card .go{align-self:flex-start;background:#34302b;color:#f7f3ec;border-radius:999px;padding:9px 14px;font-size:13.5px}
+.tag,#bIndex,.bar,#info{transition:opacity .4s ease}
+body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointer-events:none}
 .idx:focus-visible,button:focus-visible{outline:2px solid #34302b;outline-offset:2px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -46,7 +31,6 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
 <body>
 <canvas id="c"></canvas>
 <div class="tag"><b id="title">Salotto</b><span id="gap"></span>Trascina per ruotare, pizzica per lo zoom, tocca un elemento per i dettagli</div>
-<button id="bHome">Cambia salotto</button>
 <a class="idx" id="bIndex" href="index.html">← Indice</a>
 <div id="info" hidden><b id="it"></b><span id="is"></span></div>
 <div class="bar">
@@ -61,6 +45,8 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
   <div class="row" id="cfgs">
     <button data-cfg="1" class="on">Config. 1</button>
     <button data-cfg="2">Config. 2</button>
+    <button data-cfg="3">Config. 3</button>
+    <button data-cfg="4">Config. 4</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -68,14 +54,6 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
     <button id="bDoor">Apri porta</button>
     <button id="bWin">Apri finestra</button>
     <button id="bNight">Luce serale</button>
-  </div>
-</div>
-<div id="home">
-  <div class="h-in">
-    <a class="idx" href="index.html">← Indice</a>
-    <h1>Il salotto</h1>
-    <p>Scegli la configurazione da aprire nel modello 3D. Puoi cambiarla in qualsiasi momento.</p>
-    <div class="cards" id="cards"></div>
   </div>
 </div>
 <div id="load">Carico il motore 3D…</div>
@@ -88,7 +66,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
    Origine al centro della stanza. La porta è sulla parete z = -L/2;
    guardando la porta dall'interno, la finestra è sulla parete a destra (x = +L/2).
    ================================================================== */
-const L=4.00;                              /* lato della stanza quadrata */
+const L=5.50;                              /* lato della stanza quadrata */
 const H=2.70;                              /* altezza del soffitto */
 const DOOR={w:1.20,h:2.10,toCorner:2.20};          /* due ante; distanza dall'angolo porta-finestra */
 const WIN={w:1.20,h:1.40,sill:0.90,toCorner:2.50};  /* due ante; distanza dallo stesso angolo */
@@ -102,6 +80,8 @@ const FIRE=[
   {code:'LL630+T',name:'Atrium 70 + T',face:0.80,ret:0.30,fw:0.732,fh:0.515,bw:0.689,bh:0.493,bd:0.404,gw:0.542,gh:0.266,kw:'8,4',range:'5–9',kg:'98,7',legna:45},
   {code:'LL650+T',name:'Atrium 80 + T',face:1.00,ret:0.25,fw:0.826,fh:0.590,bw:0.783,bh:0.568,bd:0.404,gw:0.636,gh:0.341,kw:'8,8',range:'6,2–10,5',kg:'116,9',legna:50}
 ];
+/* config. 3 e 4: stessi inserti di 1 e 2 in una parete di cartongesso a faccia unica, da muro a muro */
+FIRE.push(Object.assign({},FIRE[0],{flat:true,face:1.60,ret:0}),Object.assign({},FIRE[1],{flat:true,face:1.70,ret:0}));
 const INS_Y=0.45,TUBE=0.974;                        /* base del telaio da terra (ipotesi); tubo sopra il corpo */
 const side=f=>f.ret+f.face/Math.SQRT2;              /* ingombro del rivestimento su ciascuna parete */
 const mantel=f=>Math.round((INS_Y+f.fh+0.08)*100)/100;
@@ -195,7 +175,7 @@ function reveal(g,[a,b,c,d],t,withSill){
 
 /* ---------- stanza ---------- */
 const iWall=['Parete','Lunga '+cm(L)+' cm, alta '+cm(H)+' cm (misure provvisorie)'];
-const iFloor=['Mirage Glocal GC07 SP Sugar, spazzolato','Gres effetto cemento 60 × 120 cm, lo stesso dei bagni. Stanza '+cm(L)+' × '+cm(L)+' cm (lato provvisorio)'];
+const iFloor=['Mirage Glocal GC07 SP Sugar, spazzolato','Gres effetto cemento 60 × 120 cm, lo stesso dei bagni. Stanza '+cm(L)+' × '+cm(L)+' cm '];
 const iDoor=['Porta','A due ante, '+cm(DOOR.w)+' × '+cm(DOOR.h)+' cm, a '+cm(DOOR.toCorner)+' cm dall\u2019angolo con la parete della finestra (altezza provvisoria)'];
 const iWin=['Finestra','A due ante, '+cm(WIN.w)+' × '+cm(WIN.h)+' cm, davanzale a '+cm(WIN.sill)+' cm, a '+cm(WIN.toCorner)+' cm dall\u2019angolo con la parete della porta (altezze provvisorie)'];
 const floor=add(scene,new THREE.PlaneGeometry(L,L),mFloor,0,0,0,iFloor);floor.rotation.x=-Math.PI/2;
@@ -248,7 +228,7 @@ const sashes=[-1,1].map(s=>{
 /* ---------- caminetto ad angolo, fra la parete della porta e quella della finestra ---------- */
 const mStone=std(0x8f8a82,0.8),mDark=std(0x1d1b19,0.4),mFire=new THREE.MeshBasicMaterial({color:0xff9a2e}),mEmber=new THREE.MeshBasicMaterial({color:0xffd166});
 const mIns=std(0x121110,0.45,{metalness:0.3});
-const footprint=(a,r)=>[[M,-M],[M-a,-M],[M-a,-M+r],[M-r,-M+a],[M,-M+a]];
+const footprint=(a,r)=>r?[[M,-M],[M-a,-M],[M-a,-M+r],[M-r,-M+a],[M,-M+a]]:[[M,-M],[M-a,-M],[M,-M+a]];
 function prism(p,a,r,y0,y1,mat,info){
   const sh=new THREE.Shape(footprint(a,r).map(q=>new THREE.Vector2(q[0],-q[1])));
   const geo=new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});geo.rotateX(-Math.PI/2);
@@ -258,11 +238,19 @@ function prism(p,a,r,y0,y1,mat,info){
 const fires=FIRE.map(f=>{
   const g=new THREE.Group();scene.add(g);const a=side(f),r=f.ret,my=mantel(f);
   const info=['Inserto '+f.code+' '+f.name,'A legna, acciaio e vermiculite, '+f.kw+' kW nominali ('+f.range+'), '+f.kg+' kg, legna fino a '+f.legna+' cm. Telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm, canna Ø 150. Distanze di sicurezza da catalogo: 45 cm ai lati, 35 cm e 125 cm (retro e fronte)'];
-  const casing=['Rivestimento ad angolo, fronte '+cm(f.face)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(r)+' cm. Mensola a '+cm(my+0.06)+' cm e cappa fino al soffitto, che contiene il tubo. Forma indicativa'];
-  prism(g,a,r,0,0.40,mStone,casing);
-  prism(g,a,r,0.40,my,mWall,casing);
-  prism(g,a+0.04,r,my,my+0.06,mStone,casing);
-  prism(g,a-0.08,r,my+0.06,H,mWall,casing);
+  if(f.flat){
+    const casing=['Parete in cartongesso, larga '+cm(f.face)+' cm','Faccia unica piana da muro a muro e da terra al soffitto, a '+cm(a)+' cm dall\u2019angolo su ciascuna parete. Contiene inserto e tubo'];
+    prism(g,a,0,0,H,mWall,casing);
+    g.children.forEach(o=>{o.userData.high=true;});   /* in pianta si vede solo l'impronta */
+    const sh=new THREE.Shape(footprint(a,0).map(q=>new THREE.Vector2(q[0],-q[1])));
+    const fp=add(g,new THREE.ShapeGeometry(sh),mStone,0,0.006,0,casing);fp.rotation.x=-Math.PI/2;fp.userData.planOnly=true;
+  }else{
+    const casing=['Rivestimento ad angolo, fronte '+cm(f.face)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(r)+' cm. Mensola a '+cm(my+0.06)+' cm e cappa fino al soffitto, che contiene il tubo. Forma indicativa'];
+    prism(g,a,r,0,0.40,mStone,casing);
+    prism(g,a,r,0.40,my,mWall,casing);
+    prism(g,a+0.04,r,my,my+0.06,mStone,casing);
+    prism(g,a-0.08,r,my+0.06,H,mWall,casing);
+  }
   const front=new THREE.Group();front.position.set(M-(a+r)/2,0,-M+(a+r)/2);front.rotation.y=-Math.PI/4;g.add(front);
   const gy=INS_Y+0.15;                                   /* bordo inferiore del vetro */
   box(front,f.fw,f.fh,0.016,mIns,0,INS_Y+f.fh/2,0.008,info);
@@ -283,9 +271,9 @@ const lamp=new THREE.PointLight(0xffe3bd,0,9,1.6);lamp.position.set(0,H-0.35,0);
 const hemi=new THREE.HemisphereLight(0xffffff,0xd8d0c4,0.66);scene.add(hemi);
 const fill=new THREE.DirectionalLight(0xffffff,0.16);fill.position.set(-3,2,5);scene.add(fill);
 const sun=new THREE.DirectionalLight(0xfff1dc,0.55);
-sun.position.set(6,5.2,1.6);sun.target.position.set(0,0.6,0);sun.castShadow=true;
+sun.position.set(7,5.2,1.6);sun.target.position.set(0,0.6,0);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;sun.shadow.radius=3;
-Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:0.5,far:16});
+Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:0.5,far:20});
 scene.add(sun,sun.target);
 const mShadow=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
 function caster(geo,x,y,z,rx,ry){const m=new THREE.Mesh(geo,mShadow);m.position.set(x,y,z);m.rotation.set(rx,ry,0);m.castShadow=true;scene.add(m);}
@@ -323,11 +311,11 @@ dim(E+0.25,-M,E+0.25,wh[0]);dim(E+0.25,wh[0],E+0.25,wh[2]);
 /* ---------- viste: 'in' guarda attorno da un punto, 'out' ruota attorno alla stanza ---------- */
 const VIEWS={
   insieme:{t:'Porta, camino e finestra',p:[-M+0.30,1.65,M-0.30],a:[M*0.45,0.95,-M*0.45]},
-  camino:{t:'Caminetto',p:[-0.45,1.50,0.45],a:[M-0.40,0.95,-M+0.40]},
+  camino:{t:'Caminetto',p:[M-2.45,1.50,-M+2.45],a:[M-0.55,0.95,-M+0.55]},
   porta:{t:'Porta',p:[DOOR.off,1.60,M-0.45],a:[DOOR.off,1.15,-M]},
   finestra:{t:'Finestra',p:[-M+0.45,1.60,WIN.off],a:[M,1.40,WIN.off]},
-  pianta:{t:'Pianta',o:[0,0.001,6.4]},
-  d3:{t:'Vista 3D',o:[-0.75,0.85,6.2]}
+  pianta:{t:'Pianta',o:[0,0.001,6.4*L/4.4]},
+  d3:{t:'Vista 3D',o:[-0.75,0.85,6.2*L/4.4]}
 };
 let cfg=0,night=false,view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
 let theta=0,phi=0.8,dist=6;                 /* 'out' */
@@ -359,7 +347,7 @@ function place(){
   ceil.visible=!above;
   gDoor.visible=!flat&&c.z>-M;gBack.visible=!flat&&c.z<M;gWin.visible=!flat&&c.x<M;gLeft.visible=!flat&&c.x>-M;
   plan.visible=above;
-  fires.forEach(g=>g.children.forEach(o=>{if(o.userData.high)o.visible=!flat;})); /* in pianta la cappa coprirebbe l'angolo */quotes.visible=view==='pianta';
+  fires.forEach(g=>g.children.forEach(o=>{if(o.userData.high)o.visible=!flat;if(o.userData.planOnly)o.visible=flat;})); /* in pianta la cappa coprirebbe l'angolo */quotes.visible=view==='pianta';
 }
 
 /* ---------- comandi ---------- */
@@ -414,19 +402,6 @@ $('bNight').addEventListener('click',()=>{
 });
 document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.addEventListener('click',()=>setCfg(+b.dataset.cfg-1)));
 
-/* ---------- schermata iniziale ---------- */
-FIRE.forEach((f,i)=>{
-  const a=side(f)*100,r=f.ret*100,x=(u)=>Math.round((u+M)*100),b=document.createElement('button');b.className='card';
-  b.innerHTML='<svg viewBox="-20 -20 440 440" aria-hidden="true"><path d="M'+x(dh[0])+' 0H0V400H400V'+x(wh[2])+'M400 '+x(wh[0])+'V0H'+x(dh[2])+'" fill="none" stroke="#4a443d" stroke-width="7"/>'
-    +'<path d="M404 '+x(wh[0])+'V'+x(wh[2])+'" stroke="#8fb0c4" stroke-width="5"/>'
-    +'<path d="M'+x(dh[0])+' 0V60A60 60 0 0 0 '+x(DOOR.off)+' 0A60 60 0 0 0 '+x(dh[2])+' 60V0" fill="none" stroke="#8a8278" stroke-width="2"/>'
-    +'<path d="M400 0H'+(400-a)+'V'+r+'L'+(400-r)+' '+a+'H400Z" fill="#c9b3a2" stroke="#4a443d" stroke-width="2"/></svg>'
-    +'<span><b>Configurazione '+(i+1)+' · '+f.code+'</b><span class="d">'+f.name+', '+f.kw+' kW, telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm · rivestimento con fronte da '+cm(f.face)+' cm · '+cm(DOOR.toCorner-side(f))+' cm liberi fino alla porta, '+cm(WIN.toCorner-side(f))+' fino alla finestra</span></span><span class="go">Apri il salotto</span>';
-  b.addEventListener('click',()=>{$('home').hidden=true;view='insieme';setCfg(i);wake();});
-  $('cards').appendChild(b);
-});
-$('bHome').addEventListener('click',()=>{$('home').hidden=false;$('home').scrollTop=0;});
-
 /* ---------- DXF: pianta e quattro pareti, in cm ---------- */
 function dxfBuilder(){
   const ents=[];let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;
@@ -475,9 +450,12 @@ function makeDXF(){
    ['opposta alla porta',[],null],['opposta alla finestra',[],null]].forEach(([name,holes,fire],i)=>{
     const ox=W+180+i*(W+80);B.rect('MURI',ox,0,ox+W,H1);
     holes.forEach(h=>{B.rect('APERTURE',ox+h[0],h[1],ox+h[2],h[3]);B.line('APERTURE',ox+(h[0]+h[2])/2,h[1],ox+(h[0]+h[2])/2,h[3]);});
-    if(fire){for(const y of [0,40,my,my+6])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
+    if(fire&&f.flat){B.rect('ARREDO',ox+fire[0],0,ox+fire[1],H1);}
+    if(fire&&!f.flat){for(const y of [0,40,my,my+6])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
       B.line('ARREDO',ox+fire[0],0,ox+fire[0],my+6);B.line('ARREDO',ox+fire[1],0,ox+fire[1],my+6);
       B.rect('ARREDO',ox+fire[0]+(fire[0]?8:0),my+6,ox+fire[1]-(fire[0]?0:8),H1);
+      }
+    if(fire){
       /* inserto visto in scorcio: il fronte è a 45 gradi rispetto alla parete */
       const c=ox+(fire[0]?W-(a+r)/2:(a+r)/2),hw=f.fw*50/Math.SQRT2;
       B.rect('ARREDO',c-hw,INS_Y*100,c+hw,(INS_Y+f.fh)*100);}
@@ -486,7 +464,7 @@ function makeDXF(){
   /* vista di fronte del caminetto, in grandezza reale, con inserto e tubo */
   {
     const ox=W+180+4*(W+80),F=f.face*100,c=ox+F/2,y0=INS_Y*100,fw=f.fw*100,fh=f.fh*100,gw=f.gw*100,gh=f.gh*100;
-    for(const [y1,y2] of [[0,40],[40,my],[my,my+6],[my+6,H1]])B.rect('ARREDO',ox,y1,ox+F,y2);
+    for(const [y1,y2] of f.flat?[[0,H1]]:[[0,40],[40,my],[my,my+6],[my+6,H1]])B.rect('ARREDO',ox,y1,ox+F,y2);
     B.rect('APERTURE',c-fw/2,y0,c+fw/2,y0+fh);B.rect('APERTURE',c-gw/2,y0+15,c+gw/2,y0+15+gh);
     B.rect('RIVEST',c-7.5,y0+f.bh*100,c+7.5,y0+(f.bh+TUBE)*100);
     B.text('TESTI',c+10,y0+(f.bh+TUBE)*100-8,5,'tubo 150, 1 m');
@@ -540,13 +518,13 @@ $('bPlanQuota').addEventListener('click',()=>{
 let idleT=null,revealTap=false;
 function wake(){
   document.body.classList.remove('idle');clearTimeout(idleT);
-  idleT=setTimeout(()=>{if($('home').hidden)document.body.classList.add('idle');},5000);
+  idleT=setTimeout(()=>document.body.classList.add('idle'),5000);
 }
 addEventListener('pointerdown',()=>{revealTap=document.body.classList.contains('idle');},true);
 ['pointerdown','pointermove','pointerup','wheel','keydown'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
 
 function resize(){renderer.setSize(innerWidth,innerHeight,false);dirty=true;}
-addEventListener('resize',resize);resize();setCfg(0);
+addEventListener('resize',resize);resize();setCfg(0);wake();
 
 let last=performance.now();
 (function loop(now){
