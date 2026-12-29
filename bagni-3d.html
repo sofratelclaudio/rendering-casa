@@ -328,7 +328,7 @@ function buildMoon(o){
 }
 
 /* ---------- piano terra: piano in castagno massello con bordo naturale, spesso 3 cm, e sotto,
-   staccato, un mobiletto sospeso bianco panna a un cassetto; il piano prosegue oltre, sagomato
+   a contatto, un mobiletto sospeso bianco panna a un cassetto; il piano prosegue oltre, sagomato
    da 115 cm sul lato muro a 85 cm sul lato interno ---------- */
 function buildShelves(o){
   const D=o.D,x0=o.x0,wood=castagnoMat(),pan=pannaMat(),dep=0.40,th=0.03,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
@@ -369,13 +369,13 @@ function buildShelves(o){
   const uvG={generateTopUV:(g,v,a,b,c)=>[a,b,c].map(i=>new THREE.Vector2(v[i*3],v[i*3+1])),
     generateSideWallUV:(g,v,a,b,c,d)=>[a,b,c,d].map(i=>new THREE.Vector2(v[i*3]-v[i*3+1],v[i*3+2]+0.02))};
   const geo=new THREE.ExtrudeGeometry(new THREE.Shape(edge),{UVGenerator:uvG,depth:th-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:3});
-  const yT=o.top,yB=0.19;
+  const yT=o.top,yB=0.27;
   {const m=new THREE.Mesh(geo,wood);m.rotation.x=-Math.PI/2;m.position.set(x0,yT-th+bv,D);add(m,gr);}
-  /* mobiletto sospeso, bianco panna, 90 x 36 x 36 cm, staccato di 12 cm dal piano in castagno: top
+  /* mobiletto sospeso, bianco panna, 90 x 36 x 40 cm, a contatto con il piano in castagno: top
      proprio di 1,8 cm e frontale unico col bordo alto smussato verso l'interno, che fa da presa */
-  const cy0=yB,cy1=yT-th-0.12,cd=0.36,sp=0.018,xa=x0+0.002,xb=x0+CAB,zf=D-cd,luce=0.012;
+  const cy0=yB,cy1=yT-th,cd=0.36,sp=0.018,xa=x0+0.002,xb=x0+CAB,zf=D-cd,luce=0.012;
   const cb=new THREE.Group();gr.add(cb);
-  cb.userData.info={t:'Mobiletto bianco panna',s:'Sospeso, 90 \u00d7 36 \u00d7 36 cm, un cassetto, finitura uniforme bianco panna. Ha un top proprio ed \u00e8 staccato di 12 cm dal piano in castagno: lo spazio in mezzo serve da appoggio'};
+  cb.userData.info={t:'Mobiletto bianco panna',s:'Sospeso, 90 \u00d7 36 \u00d7 40 cm, un cassetto, finitura uniforme bianco panna. Ha un top proprio, a contatto con il piano in castagno che vi appoggia sopra'};
   bx(xa,xb,cy1-sp,cy1,zf,D,pan,cb);
   bx(xa,xa+sp,cy0,cy1-sp,zf+0.036,D,pan,cb);
   bx(xb-sp,xb,cy0,cy1-sp,zf+0.036,D,pan,cb);
