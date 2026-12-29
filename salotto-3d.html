@@ -47,10 +47,13 @@ body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointe
     <button data-cfg="2">Config. 2</button>
     <button data-cfg="3">Config. 3</button>
     <button data-cfg="4">Config. 4</button>
+    <button data-cfg="5">Config. 5</button>
+    <button data-cfg="6">Config. 6</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
   <div class="row">
+    <button id="bFire">Apri camino</button>
     <button id="bDoor">Apri porta</button>
     <button id="bWin">Apri finestra</button>
     <button id="bNight">Luce serale</button>
@@ -59,6 +62,7 @@ body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointe
 <div id="load">Carico il motore 3D…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lastre.js"></script>
 <script>
 (function(){
 /* ==================================================================
@@ -75,14 +79,23 @@ WIN.off=-L/2+WIN.toCorner+WIN.w/2;                  /* centro sulla parete, allo
 /* Inserti a legna L.L. Calor, misure di catalogo in metri (+T = con 1 m di tubo Ø 150).
    fw/fh: telaio frontale; bw/bh: corpo da incassare; bd: profondità; gw/gh: vetro.
    face: larghezza del fronte in diagonale del rivestimento; ret: fianchi perpendicolari alle pareti.
-   face e ret lasciano almeno 5 cm fra il corpo dell'inserto e il rivestimento. */
+   face e ret lasciano almeno 3,5 cm fra il corpo dell'inserto e le pareti. */
 const FIRE=[
   {code:'LL630+T',name:'Atrium 70 + T',face:0.80,ret:0.30,fw:0.732,fh:0.515,bw:0.689,bh:0.493,bd:0.404,gw:0.542,gh:0.266,kw:'8,4',range:'5–9',kg:'98,7',legna:45},
   {code:'LL650+T',name:'Atrium 80 + T',face:1.00,ret:0.25,fw:0.826,fh:0.590,bw:0.783,bh:0.568,bd:0.404,gw:0.636,gh:0.341,kw:'8,8',range:'6,2–10,5',kg:'116,9',legna:50}
 ];
 /* config. 3 e 4: stessi inserti di 1 e 2 in una parete di cartongesso a faccia unica, da muro a muro */
 FIRE.push(Object.assign({},FIRE[0],{flat:true,face:1.60,ret:0}),Object.assign({},FIRE[1],{flat:true,face:1.70,ret:0}));
-const INS_Y=0.45,TUBE=0.974;                        /* base del telaio da terra (ipotesi); tubo sopra il corpo */
+for(const f of FIRE)Object.assign(f,{gb:0.15,low:0,tube:0.974,duct:15,rec:0.08});
+/* config. 5 e 6: Stûv 21/95 SF (monofacciale), scheda ufficiale 01/2022, versione ad apertura totale: il vetro sale.
+   fw/fh: bocca; low: quanto il corpo scende sotto la bocca; gb: dal bordo inferiore della bocca al vetro;
+   rec: arretramento della cappa (qui 0, perché il corpo è più alto della mensola); tube: fino al soffitto. */
+{
+  const s={code:'Stûv 21/95 SF',dxf:'Stuv 21/95 SF',lift:true,fw:0.884,fh:0.683,bw:0.95,bh:1.455,bd:0.59,gw:0.77,gh:0.615,gb:0.034,low:0.158,duct:25,rec:0,kw:'15',range:'10–18',kg:'292'};
+  s.tube=H-(0.45-s.low+s.bh);
+  FIRE.push(Object.assign({},s,{face:1.10,ret:0.40}),Object.assign({},s,{flat:true,face:2.23,ret:0}));
+}
+const INS_Y=0.45;                        /* base del telaio o della bocca da terra (ipotesi) */
 const side=f=>f.ret+f.face/Math.SQRT2;              /* ingombro del rivestimento su ciascuna parete */
 const mantel=f=>Math.round((INS_Y+f.fh+0.08)*100)/100;
 
@@ -111,39 +124,13 @@ const camera=new THREE.PerspectiveCamera(60,1,0.05,60);
 
 /* ---------- materiali ---------- */
 const std=(color,roughness,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness},o));
-let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const aniso=8;
-const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
-function grain(g,w,h,amt){const id=g.getImageData(0,0,w,h),d=id.data;for(let p=0;p<d.length;p+=4){const n=(Math.random()-0.5)*amt;d[p]+=n;d[p+1]+=n;d[p+2]+=n;}g.putImageData(id,0,0);}
-function joints(g,w,h,cols,rows,col,gw){g.fillStyle=col;for(let i=0;i<=cols;i++)g.fillRect(i*w/cols-gw/2,0,gw,h);for(let j=0;j<=rows;j++)g.fillRect(0,j*h/rows-gw/2,w,gw);}
-function toTex(c,mw,mh,srgb){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;t.repeat.set(1/mw,1/mh);return t;}
-function cementTex(o){
-  const pxm=853.333,w=Math.round(o.mw*pxm),h=Math.round(o.mh*pxm),c=mkC(w,h),g=c.getContext('2d');
-  const cols=Math.round(o.mw/1.2),rows=Math.round(o.mh/0.6),tw=w/cols,th=h/rows;seed=o.seed;
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const v=Math.round((rnd()-0.5)*o.tv);g.fillStyle='rgb('+(o.base[0]+v)+','+(o.base[1]+v)+','+(o.base[2]+v)+')';g.fillRect(i*tw,j*th,tw,th);}
-  const n=Math.round(900*w*h/(2048*2048));
-  for(let k=0;k<n;k++){
-    const x=rnd()*w,y=rnd()*h,r=15+rnd()*150,l=rnd()>0.5,a=(0.02+rnd()*o.blot).toFixed(3);
-    const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+(l?o.lt:o.dk)+','+a+')');q.addColorStop(1,'rgba('+(l?o.lt:o.dk)+',0)');
-    g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);
-  }
-  g.lineWidth=1;const ns=Math.round(14000*w*h/(2048*2048));
-  for(let k=0;k<ns;k++){
-    const x=rnd()*w,y=rnd()*h,len=8+rnd()*70,an=(rnd()-0.5)*(o.brush?0.12:0.5);
-    g.strokeStyle=rnd()>0.5?'rgba('+o.lt+',0.07)':'rgba('+o.dk+',0.055)';
-    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*len,y+Math.sin(an)*len);g.stroke();
-  }
-  grain(g,w,h,12);
-  joints(g,w,h,cols,rows,o.grout,2.2);
-  return toTex(c,o.mw,o.mh);
-}
-/* stesso gres a pavimento dei bagni: Mirage Glocal GC07 SP Sugar, 60 x 120 */
+/* stesso gres a pavimento delle altre stanze: Mirage Glocal GC07 SP Sugar, 60 x 60 */
 function floorTexture(){
-  const t=cementTex({mw:2.4,mh:2.4,base:[234,231,224],lt:'255,254,251',dk:'160,155,146',grout:'rgb(204,200,192)',tv:6,blot:0.04,brush:true,seed:23});
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(L/2.4,L/2.4);
-  t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+  const t=lastreTex(Object.assign({aniso:renderer.capabilities.getMaxAnisotropy(),onload:()=>{dirty=true;}},PAVIMENTO_GC07));
+  t.repeat.set(L/2.4,L/2.4);return t;
 }
-const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xe6e3dd,0.64,{map:floorTexture()});
+const mWall=std(0xf4f1ea,0.95),mCeil=std(0xffffff,1),mFloor=std(0xffffff,0.64,{map:floorTexture()});
 const mWhite=std(0xfbfaf7,0.5),mMetal=std(0x9b968e,0.35,{metalness:0.7}),mDoor=std(0xc49a6c,0.6);
 const mGlass=std(0xcfe3ea,0.1,{transparent:true,opacity:0.22,depthWrite:false});
 
@@ -175,7 +162,7 @@ function reveal(g,[a,b,c,d],t,withSill){
 
 /* ---------- stanza ---------- */
 const iWall=['Parete','Lunga '+cm(L)+' cm, alta '+cm(H)+' cm (misure provvisorie)'];
-const iFloor=['Mirage Glocal GC07 SP Sugar, spazzolato','Gres effetto cemento 60 × 120 cm, lo stesso dei bagni. Stanza '+cm(L)+' × '+cm(L)+' cm '];
+const iFloor=['Mirage Glocal GC07 SP Sugar, spazzolato','Gres effetto cemento 60 × 60 cm, lo stesso delle altre stanze. Stanza '+cm(L)+' × '+cm(L)+' cm '];
 const iDoor=['Porta','A due ante, '+cm(DOOR.w)+' × '+cm(DOOR.h)+' cm, a '+cm(DOOR.toCorner)+' cm dall\u2019angolo con la parete della finestra (altezza provvisoria)'];
 const iWin=['Finestra','A due ante, '+cm(WIN.w)+' × '+cm(WIN.h)+' cm, davanzale a '+cm(WIN.sill)+' cm, a '+cm(WIN.toCorner)+' cm dall\u2019angolo con la parete della porta (altezze provvisorie)'];
 const floor=add(scene,new THREE.PlaneGeometry(L,L),mFloor,0,0,0,iFloor);floor.rotation.x=-Math.PI/2;
@@ -226,41 +213,85 @@ const sashes=[-1,1].map(s=>{
 });
 
 /* ---------- caminetto ad angolo, fra la parete della porta e quella della finestra ---------- */
-const mStone=std(0x8f8a82,0.8),mDark=std(0x1d1b19,0.4),mFire=new THREE.MeshBasicMaterial({color:0xff9a2e}),mEmber=new THREE.MeshBasicMaterial({color:0xffd166});
+const mStone=std(0x8f8a82,0.8),mFire=new THREE.MeshBasicMaterial({color:0xff9a2e}),mEmber=new THREE.MeshBasicMaterial({color:0xffd166});
 const mIns=std(0x121110,0.45,{metalness:0.3});
 const footprint=(a,r)=>r?[[M,-M],[M-a,-M],[M-a,-M+r],[M-r,-M+a],[M,-M+a]]:[[M,-M],[M-a,-M],[M,-M+a]];
-function prism(p,a,r,y0,y1,mat,info){
+function prism(p,a,r,y0,y1,mat,info,hole){            /* hole: la faccia frontale la fa frontPanel, con il foro */
   const sh=new THREE.Shape(footprint(a,r).map(q=>new THREE.Vector2(q[0],-q[1])));
   const geo=new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});geo.rotateX(-Math.PI/2);
-  const m=add(p,geo,mat,0,y0,0,info);m.castShadow=true;m.userData.high=y0>1.0;
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x6f6a62}));e.position.y=y0;e.raycast=()=>{};e.userData.high=m.userData.high;p.add(e);
+  const edges=new THREE.EdgesGeometry(geo);let body=geo;
+  if(hole){
+    const q=geo.attributes.position,n=geo.attributes.normal,P=[],N=[];
+    for(let i=0;i<q.count;i+=3){if((n.getZ(i)-n.getX(i))/Math.SQRT2>0.99)continue;
+      for(let k=i;k<i+3;k++){P.push(q.getX(k),q.getY(k),q.getZ(k));N.push(n.getX(k),n.getY(k),n.getZ(k));}}
+    body=new THREE.BufferGeometry();body.setAttribute('position',new THREE.Float32BufferAttribute(P,3));body.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  }
+  const m=add(p,body,mat,0,y0,0,info);m.castShadow=true;m.userData.high=y0>1.0;
+  const e=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x6f6a62}));e.position.y=y0;e.raycast=()=>{};e.userData.high=m.userData.high;p.add(e);
 }
+function frontPanel(p,w,y0,y1,[a,b,c,d],info){
+  const s=new THREE.Shape(),h=new THREE.Path();s.moveTo(-w/2,y0);s.lineTo(w/2,y0);s.lineTo(w/2,y1);s.lineTo(-w/2,y1);
+  h.moveTo(a,b);h.lineTo(a,d);h.lineTo(c,d);h.lineTo(c,b);s.holes.push(h);add(p,new THREE.ShapeGeometry(s),mWall,0,0,0,info);
+}
+/* cornice rettangolare di quattro listelli: esterno W x Hh, luce w x h con il bordo inferiore a yb */
+function ring(p,W,y0,Hh,w,yb,h,t,mat,z,info,cx=0){
+  const sx=(W-w)/2,top=y0+Hh-yb-h;
+  for(const k of [-1,1])box(p,sx,Hh,t,mat,cx+k*(w+sx)/2,y0+Hh/2,z,info);
+  if(yb-y0>0.001)box(p,w,yb-y0,t,mat,cx,(y0+yb)/2,z,info);
+  if(top>0.001)box(p,w,top,t,mat,cx,yb+h+top/2,z,info);
+}
+const mFireGlass=std(0x2a2220,0.35,{transparent:true,opacity:0.28,depthWrite:false});
+const mBox=std(0x4f4740,0.95,{side:THREE.BackSide,emissive:0x5a2408,emissiveIntensity:0.25}),mLog=std(0x5b3d28,0.95);
+const fireDoors=[];
 const fires=FIRE.map(f=>{
   const g=new THREE.Group();scene.add(g);const a=side(f),r=f.ret,my=mantel(f);
-  const info=['Inserto '+f.code+' '+f.name,'A legna, acciaio e vermiculite, '+f.kw+' kW nominali ('+f.range+'), '+f.kg+' kg, legna fino a '+f.legna+' cm. Telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm, canna Ø 150. Distanze di sicurezza da catalogo: 45 cm ai lati, 35 cm e 125 cm (retro e fronte)'];
+  const info=f.lift?[f.code+', focolare a legna','Monofacciale con vetro che sale a scomparsa, '+f.kw+' kW nominali ('+f.range+'), '+f.kg+' kg. Bocca '+cm(f.fw)+' × '+cm(f.fh)+' cm, corpo '+cm(f.bw)+' × '+cm(f.bd)+' × '+cm(f.bh)+' cm, canna Ø 250. Verso materiali combustibili servono 9 cm di isolante dietro, 13 ai lati e 11 sotto']:['Inserto '+f.code+' '+f.name,'A legna, acciaio e vermiculite, '+f.kw+' kW nominali ('+f.range+'), '+f.kg+' kg, legna fino a '+f.legna+' cm. Telaio '+cm(f.fw)+' × '+cm(f.fh)+' cm, canna Ø 150. Distanze di sicurezza da catalogo: 45 cm ai lati, 35 cm e 125 cm (retro e fronte)'];
+  let face;
   if(f.flat){
     const casing=['Parete in cartongesso, larga '+cm(f.face)+' cm','Faccia unica piana da muro a muro e da terra al soffitto, a '+cm(a)+' cm dall\u2019angolo su ciascuna parete. Contiene inserto e tubo'];
-    prism(g,a,0,0,H,mWall,casing);
+    prism(g,a,0,0,H,mWall,casing,true);face=[0,H,casing];
     g.children.forEach(o=>{o.userData.high=true;});   /* in pianta si vede solo l'impronta */
     const sh=new THREE.Shape(footprint(a,0).map(q=>new THREE.Vector2(q[0],-q[1])));
     const fp=add(g,new THREE.ShapeGeometry(sh),mStone,0,0.006,0,casing);fp.rotation.x=-Math.PI/2;fp.userData.planOnly=true;
   }else{
     const casing=['Rivestimento ad angolo, fronte '+cm(f.face)+' cm','Occupa '+cm(a)+' cm su ciascuna parete, fianchi di '+cm(r)+' cm. Mensola a '+cm(my+0.06)+' cm e cappa fino al soffitto, che contiene il tubo. Forma indicativa'];
     prism(g,a,r,0,0.40,mStone,casing);
-    prism(g,a,r,0.40,my,mWall,casing);
+    prism(g,a,r,0.40,my,mWall,casing,true);face=[0.40,my,casing];
     prism(g,a+0.04,r,my,my+0.06,mStone,casing);
-    prism(g,a-0.08,r,my+0.06,H,mWall,casing);
+    prism(g,a-f.rec,r,my+0.06,H,mWall,casing);
   }
-  const front=new THREE.Group();front.position.set(M-(a+r)/2,0,-M+(a+r)/2);front.rotation.y=-Math.PI/4;g.add(front);
-  const gy=INS_Y+0.15;                                   /* bordo inferiore del vetro */
-  box(front,f.fw,f.fh,0.016,mIns,0,INS_Y+f.fh/2,0.008,info);
-  box(front,f.gw+0.03,f.gh+0.03,0.004,mMetal,0,gy+f.gh/2,0.018,info);
-  box(front,f.gw,f.gh,0.004,mDark,0,gy+f.gh/2,0.020,info);
-  for(const [x,h,mat] of [[-0.14,0.11,mFire],[0,0.19,mFire],[0.14,0.13,mFire],[-0.04,0.09,mEmber],[0.07,0.07,mEmber]]){
-    const t=new THREE.Mesh(new THREE.ConeGeometry(0.055,h,3),mat);t.scale.z=0.05;t.position.set(x*f.gw/0.6,gy+0.04+h/2,mat===mEmber?0.0265:0.0245);front.add(t);
+  const front=new THREE.Group();front.position.set(M-(a+r)/2,0,-M+(a+r)/2);front.rotation.y=-Math.PI/4;front.userData.high=!!f.flat;g.add(front);
+  const gy=INS_Y+f.gb,gt=gy+f.gh;                        /* bordo inferiore e superiore del vetro */
+  /* luce libera a sportello aperto e foro nel rivestimento */
+  const ow=f.lift?f.fw:f.gw,ob=f.lift?INS_Y:gy,oh=f.lift?f.fh:f.gh;
+  frontPanel(front,f.face,face[0],face[1],f.lift?[-ow/2,ob,ow/2,ob+oh]:[-f.fw/2+0.01,INS_Y+0.01,f.fw/2-0.01,INS_Y+f.fh-0.01],face[2]);
+  if(!f.lift)ring(front,f.fw,INS_Y,f.fh,ow,ob,oh,0.02,mIns,0.004,info);
+  const dep=f.bd-0.08;
+  box(front,ow+0.02,oh+0.02,dep,mBox,0,ob+oh/2,-0.03-dep/2,info).receiveShadow=false;
+  /* passaggio fra il filo esterno e la camera di combustione */
+  for(const k of [-1,1])box(front,0.012,oh+0.024,0.05,mIns,k*(ow/2+0.006),ob+oh/2,-0.026,info);
+  for(const y of [ob-0.006,ob+oh+0.006])box(front,ow,0.012,0.05,mIns,0,y,-0.026,info);
+  const zf=-0.03-dep*0.55,k=ow/0.6;
+  for(const [x,y,z,rz] of [[0,0.035,-0.05,0.04],[0,0.035,0.06,-0.05],[0.02,0.095,0,0.16]]){
+    const l=add(front,new THREE.CylinderGeometry(0.032,0.036,ow*0.62,12),mLog,x,ob+y,zf+z,info);l.rotation.z=Math.PI/2+rz;
   }
-  box(front,f.gw*0.7,0.025,0.004,mStone,0,gy+0.03,0.028,info);
-  box(front,0.10,0.014,0.014,mMetal,0,INS_Y+0.045,0.022,info);   /* comando aria */
+  for(const [x,h,mat,z] of [[-0.14,0.11,mFire,0],[0,0.19,mFire,0],[0.14,0.13,mFire,0],[-0.05,0.10,mEmber,0.03],[0.07,0.08,mEmber,0.03]]){
+    const t=new THREE.Mesh(new THREE.ConeGeometry(0.05*k,h*k,10),mat);t.scale.z=0.35;t.position.set(x*k,ob+0.09+h*k/2,zf+z);front.add(t);
+  }
+  /* sportello: negli inserti è a battente con cerniere a sinistra, nello Stûv scorre in alto dentro il rivestimento */
+  const door=new THREE.Group();front.add(door);
+  if(f.lift){
+    ring(door,f.fw-0.004,INS_Y+0.002,f.fh-0.004,f.gw,gy,f.gh,0.014,mIns,-0.018,info);
+    box(door,f.gw,f.gh,0.004,mFireGlass,0,gy+f.gh/2,-0.018,info).receiveShadow=false;
+    box(door,0.22,0.012,0.010,mMetal,0,INS_Y+0.018,-0.008,info);
+  }else{
+    const w=f.gw+0.05,h=f.gh+0.05;door.position.set(-w/2,0,0.016);
+    ring(door,w,gy-0.025,h,f.gw-0.01,gy+0.005,f.gh-0.01,0.014,mMetal,0.007,info,w/2);
+    box(door,f.gw-0.01,f.gh-0.01,0.004,mFireGlass,w/2,gy+f.gh/2,0.007,info).receiveShadow=false;
+    box(door,0.012,0.12,0.022,mIns,w-0.013,gy+f.gh/2,0.024,info);
+    box(front,0.10,0.014,0.014,mMetal,0,INS_Y+0.045,0.020,info);   /* comando aria */
+  }
+  fireDoors.push({g:door,lift:f.lift?f.fh:0});
   return g;
 });
 const glow=new THREE.PointLight(0xff8a2a,0.35,3,2);scene.add(glow);
@@ -381,9 +412,9 @@ function tap(x,y){
   if(hit)[$('it').textContent,$('is').textContent]=hit.object.userData.info;
 }
 document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
-const open={door:[0,0],win:[0,0]};          /* [attuale, richiesto] da 0 a 1 */
+const open={fire:[0,0],door:[0,0],win:[0,0]};          /* [attuale, richiesto] da 0 a 1 */
 function toggle(btn,k,name){btn.addEventListener('click',()=>{const o=open[k];o[1]=1-o[1];btn.textContent=(o[1]?'Chiudi ':'Apri ')+name;btn.classList.toggle('on',!!o[1]);dirty=true;});}
-toggle($('bDoor'),'door','porta');toggle($('bWin'),'win','finestra');
+toggle($('bFire'),'fire','camino');toggle($('bDoor'),'door','porta');toggle($('bWin'),'win','finestra');
 
 /* ---------- configurazioni e luce ---------- */
 const gaps=()=>{const a=side(FIRE[cfg]);return {door:DOOR.toCorner-a,win:WIN.toCorner-a,a};};
@@ -428,7 +459,7 @@ function dxfBuilder(){
 function makeDXF(){
   const f=FIRE[cfg],B=dxfBuilder(),W=L*100,T=TW*100,a=side(f)*100,r=f.ret*100,H1=H*100,my=mantel(f)*100;
   const X=x=>(x+M)*100,Y=z=>(M-z)*100;                 /* porta in alto, come nella vista in pianta */
-  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - inserto '+f.code;
+  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - inserto '+(f.dxf||f.code);
   const quota=(x0,y0,x1,y1,txt)=>{B.line('QUOTE',x0,y0,x1,y1);const h=y0===y1;
     for(const [x,y] of [[x0,y0],[x1,y1]])B.line('QUOTE',x-(h?0:4),y-(h?4:0),x+(h?0:4),y+(h?4:0));
     B.text('QUOTE',(x0+x1)/2+(h?-8:4),(y0+y1)/2+(h?3:0),5,txt);};
@@ -438,7 +469,7 @@ function makeDXF(){
   for(const [x,s] of [[d0,1],[d1,-1]]){B.line('APERTURE',x,W,x,W-lw);
     let px=x+s*lw,py=W;for(let i=1;i<=12;i++){const t=i/12*Math.PI/2,nx=x+s*lw*Math.cos(t),ny=W-lw*Math.sin(t);B.line('APERTURE',px,py,nx,ny);px=nx;py=ny;}}
   B.poly('ARREDO',[[W,W],[W-a,W],[W-a,W-r],[W-r,W-a],[W,W-a]],true);
-  B.text('TESTI',W-a+6,W-18,5,f.code);
+  B.text('TESTI',W-a+6,W-18,5,f.dxf||f.code);
   quota(0,W+T+20,d0,W+T+20,String(Math.round(d0)));quota(d0,W+T+20,d1,W+T+20,cm(DOOR.w));quota(d1,W+T+20,W,W+T+20,cm(DOOR.toCorner));
   quota(W+T+20,w0,W+T+20,W,cm(WIN.toCorner));quota(W+T+20,w1,W+T+20,w0,cm(WIN.w));quota(W+T+20,0,W+T+20,w1,String(Math.round(w1)));
   quota(d1,W-40,W-a,W-40,String(Math.round(W-a-d1)));quota(W-40,w0,W-40,W-a,String(Math.round(W-a-w0)));
@@ -453,7 +484,7 @@ function makeDXF(){
     if(fire&&f.flat){B.rect('ARREDO',ox+fire[0],0,ox+fire[1],H1);}
     if(fire&&!f.flat){for(const y of [0,40,my,my+6])B.line('ARREDO',ox+fire[0],y,ox+fire[1],y);
       B.line('ARREDO',ox+fire[0],0,ox+fire[0],my+6);B.line('ARREDO',ox+fire[1],0,ox+fire[1],my+6);
-      B.rect('ARREDO',ox+fire[0]+(fire[0]?8:0),my+6,ox+fire[1]-(fire[0]?0:8),H1);
+      B.rect('ARREDO',ox+fire[0]+(fire[0]?f.rec*100:0),my+6,ox+fire[1]-(fire[0]?0:f.rec*100),H1);
       }
     if(fire){
       /* inserto visto in scorcio: il fronte è a 45 gradi rispetto alla parete */
@@ -465,12 +496,13 @@ function makeDXF(){
   {
     const ox=W+180+4*(W+80),F=f.face*100,c=ox+F/2,y0=INS_Y*100,fw=f.fw*100,fh=f.fh*100,gw=f.gw*100,gh=f.gh*100;
     for(const [y1,y2] of f.flat?[[0,H1]]:[[0,40],[40,my],[my,my+6],[my+6,H1]])B.rect('ARREDO',ox,y1,ox+F,y2);
-    B.rect('APERTURE',c-fw/2,y0,c+fw/2,y0+fh);B.rect('APERTURE',c-gw/2,y0+15,c+gw/2,y0+15+gh);
-    B.rect('RIVEST',c-7.5,y0+f.bh*100,c+7.5,y0+(f.bh+TUBE)*100);
-    B.text('TESTI',c+10,y0+(f.bh+TUBE)*100-8,5,'tubo 150, 1 m');
-    quota(c-fw/2,-20,c+fw/2,-20,String(f.fw*100));quota(ox,-40,ox+F,-40,cm(f.face));
-    quota(ox-20,y0,ox-20,y0+fh,String(f.fh*100));quota(ox-20,0,ox-20,y0,cm(INS_Y));
-    B.text('TESTI',ox,H1+10,9,'caminetto di fronte - '+f.code);
+    B.rect('APERTURE',c-fw/2,y0,c+fw/2,y0+fh);B.rect('APERTURE',c-gw/2,y0+f.gb*100,c+gw/2,y0+f.gb*100+gh);
+    const yt=y0+(f.bh-f.low)*100;B.rect('RIVEST',c-f.duct/2,yt,c+f.duct/2,yt+f.tube*100);
+    if(f.lift)B.rect('RIVEST',c-f.bw*50,y0-f.low*100,c+f.bw*50,yt);
+    B.text('TESTI',c+f.duct/2+3,yt+f.tube*100-8,5,'tubo '+f.duct*10+', '+(f.lift?'fino al soffitto':'1 m'));
+    quota(c-fw/2,-20,c+fw/2,-20,(f.fw*100).toFixed(1));quota(ox,-40,ox+F,-40,cm(f.face));
+    quota(ox-20,y0,ox-20,y0+fh,(f.fh*100).toFixed(1));quota(ox-20,0,ox-20,y0,cm(INS_Y));
+    B.text('TESTI',ox,H1+10,9,'caminetto di fronte - '+(f.dxf||f.code));
   }
   return B.build();
 }
@@ -535,6 +567,7 @@ let last=performance.now();
   const ease=t=>t*t*(3-2*t);
   leaves.forEach(({g,s})=>{g.rotation.y=s*ease(open.door[0])*Math.PI*0.48;});
   sashes.forEach(({g,s})=>{g.rotation.y=s*ease(open.win[0])*Math.PI*0.45;});
+  fireDoors.forEach(({g,lift})=>{const t=ease(open.fire[0]);if(lift){g.position.y=t*lift;g.visible=t<0.999;}else g.rotation.y=-t*Math.PI*0.58;});
   place();renderer.render(scene,camera);
   if(Object.values(open).some(o=>o[0]!==o[1]))dirty=true;
 })();
