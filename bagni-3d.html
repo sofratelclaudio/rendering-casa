@@ -113,6 +113,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
 <div id="load">Carico il motore 3D…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lastre.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -150,125 +151,6 @@ const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;
 function toTex(c,mw,mh,srgb){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;t.repeat.set(1/mw,1/mh);return t;}
 function grain(g,w,h,amt){const id=g.getImageData(0,0,w,h),d=id.data;for(let p=0;p<d.length;p+=4){const n=(Math.random()-0.5)*amt;d[p]+=n;d[p+1]+=n;d[p+2]+=n;}g.putImageData(id,0,0);}
 function joints(g,w,h,cols,rows,col,gw){g.fillStyle=col;for(let i=0;i<=cols;i++)g.fillRect(i*w/cols-gw/2,0,gw,h);for(let j=0;j<=rows;j++)g.fillRect(0,j*h/rows-gw/2,w,gw);}
-
-/* cement-look porcelain (Mirage Glocal): o.base/o.lt/o.dk rgb arrays, tiles 120 x 60 laid horizontally */
-function cementTex(o){
-  const pxm=853.333,w=Math.round(o.mw*pxm),h=Math.round(o.mh*pxm),c=mkC(w,h),g=c.getContext('2d');
-  const cols=Math.round(o.mw/1.2),rows=Math.round(o.mh/0.6),tw=w/cols,th=h/rows;seed=o.seed;
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const v=Math.round((rnd()-0.5)*o.tv);g.fillStyle='rgb('+(o.base[0]+v)+','+(o.base[1]+v)+','+(o.base[2]+v)+')';g.fillRect(i*tw,j*th,tw,th);}
-  const n=Math.round(900*w*h/(2048*2048));
-  for(let k=0;k<n;k++){
-    const x=rnd()*w,y=rnd()*h,r=15+rnd()*150,l=rnd()>0.5,a=(0.02+rnd()*o.blot).toFixed(3);
-    const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+(l?o.lt:o.dk)+','+a+')');q.addColorStop(1,'rgba('+(l?o.lt:o.dk)+',0)');
-    g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);
-  }
-  g.lineWidth=1;const ns=Math.round(14000*w*h/(2048*2048));
-  for(let k=0;k<ns;k++){
-    const x=rnd()*w,y=rnd()*h,len=8+rnd()*70,an=(rnd()-0.5)*(o.brush?0.12:0.5);
-    g.strokeStyle=rnd()>0.5?'rgba('+o.lt+',0.07)':'rgba('+o.dk+',0.055)';
-    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*len,y+Math.sin(an)*len);g.stroke();
-  }
-  grain(g,w,h,12);
-  joints(g,w,h,cols,rows,o.grout,2.2);
-  return toTex(c,o.mw,o.mh);
-}
-
-/* shower, first floor: oxidised metal look, corten and blue (as in the sample photo) */
-function cortenTex(){
-  const w=2048,h=1024,c=mkC(w,h),g=c.getContext('2d');seed=77;
-  const strata=['139,82,44','166,102,50','96,70,50','72,88,102','150,148,138','118,76,44','60,74,88'];
-  for(let i=0;i<2;i++)for(let j=0;j<2;j++){
-    const x0=i*1024,y0=j*512;g.save();g.beginPath();g.rect(x0,y0,1024,512);g.clip();
-    const bg=g.createLinearGradient(x0,y0,x0+1024,y0+512);
-    bg.addColorStop(0,rnd()>0.5?'#5b666c':'#6a6258');bg.addColorStop(0.55,'#626a6e');bg.addColorStop(1,rnd()>0.5?'#55616a':'#6d6356');
-    g.fillStyle=bg;g.fillRect(x0,y0,1024,512);
-    for(let k=0;k<30;k++){
-      const cx=x0+rnd()*1024,cyy=y0+rnd()*512,ry=10+rnd()*55,sx=3+rnd()*7,col=pick(strata),a=(0.16+rnd()*0.36).toFixed(2);
-      g.save();g.translate(cx,cyy);g.rotate((rnd()-0.5)*0.22);g.scale(sx,1);
-      const q=g.createRadialGradient(0,0,0,0,0,ry);q.addColorStop(0,'rgba('+col+','+a+')');q.addColorStop(1,'rgba('+col+',0)');
-      g.fillStyle=q;g.fillRect(-ry,-ry,2*ry,2*ry);g.restore();
-    }
-    for(let v=0;v<8;v++){
-      let x=x0-20,y=y0+rnd()*512;const dy=(rnd()-0.5)*0.35,col=rnd()>0.35?'214,176,104':'184,128,66';
-      while(x<x0+1044){
-        x+=2+rnd()*6;y+=dy*6+(rnd()-0.5)*5;
-        const m=rnd()<0.35?3:1;
-        for(let q=0;q<m;q++){g.fillStyle='rgba('+col+','+(0.3+rnd()*0.55).toFixed(2)+')';g.beginPath();g.arc(x+(rnd()-0.5)*16,y+(rnd()-0.5)*10,0.6+rnd()*rnd()*5,0,6.283);g.fill();}
-      }
-    }
-    for(let k=0;k<2600;k++){g.fillStyle='rgba(206,170,102,'+(0.15+rnd()*0.4).toFixed(2)+')';g.beginPath();g.arc(x0+rnd()*1024,y0+rnd()*512,0.5+rnd()*1.8,0,6.283);g.fill();}
-    for(let k=0;k<800;k++){g.fillStyle='rgba(34,30,28,'+(0.25+rnd()*0.4).toFixed(2)+')';g.fillRect(x0+rnd()*1024,y0+rnd()*512,1+rnd()*2,1+rnd()*1.5);}
-    for(let k=0;k<9;k++){
-      const cx=x0+rnd()*1024,cyy=y0+rnd()*512,ry=6+rnd()*18;
-      g.save();g.translate(cx,cyy);g.scale(8+rnd()*10,1);
-      const q=g.createRadialGradient(0,0,0,0,0,ry);q.addColorStop(0,'rgba(196,202,204,0.16)');q.addColorStop(1,'rgba(196,202,204,0)');
-      g.fillStyle=q;g.fillRect(-ry,-ry,2*ry,2*ry);g.restore();
-    }
-    g.restore();
-  }
-  /* tonalita' piu' chiara richiesta per la zona doccia del primo piano */
-  g.fillStyle='rgba(255,251,244,0.34)';g.fillRect(0,0,w,h);
-  grain(g,w,h,12);
-  joints(g,w,h,2,2,'#6d6a65',2);
-  return toTex(c,2.4,1.2);
-}
-
-/* shower, ground floor: light cement with a faded baroque damask print (as in the sample photo) */
-function leaf(g,x,y,len,wid,ang){g.save();g.translate(x,y);g.rotate(ang);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(len*0.35,-wid,len,-wid*0.25);g.quadraticCurveTo(len*0.55,wid*0.9,0,0);g.fill();g.restore();}
-function spiral(g,cx,cy,r0,turns,dir,lw,a0){
-  g.lineWidth=lw;g.beginPath();
-  for(let k=0;k<=60;k++){const t=k/60,a=a0+dir*t*turns*6.283,r=r0*(1-0.78*t),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(k)g.lineTo(x,y);else g.moveTo(x,y);}
-  g.stroke();
-  for(let k=1;k<9;k++){const t=k/12,a=a0+dir*t*turns*6.283,r=r0*(1-0.78*t);leaf(g,cx+Math.cos(a)*r,cy+Math.sin(a)*r,r0*0.45*(1-t*0.85),r0*0.13*(1-t*0.6),a+dir*1.25);}
-  const a=a0+dir*turns*6.283,r=r0*0.22;g.beginPath();g.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,lw*1.4,0,6.283);g.fill();
-}
-function motif(g,x,y,s,col){
-  g.save();g.translate(x,y);g.strokeStyle=g.fillStyle='rgba('+col+',0.9)';g.lineCap='round';
-  for(const side of [1,-1]){
-    g.save();g.scale(side,1);
-    spiral(g,s*0.26,-s*0.04,s*0.17,1.15,-1,s*0.016,Math.PI*0.9);
-    spiral(g,s*0.19,s*0.29,s*0.11,1.0,1,s*0.012,-Math.PI*0.6);
-    g.lineWidth=s*0.014;g.beginPath();g.moveTo(s*0.02,s*0.46);g.bezierCurveTo(s*0.1,s*0.22,s*0.36,s*0.27,s*0.33,s*0.05);g.stroke();
-    for(let i=0;i<5;i++)leaf(g,s*0.03,-s*0.22,s*(0.24-i*0.025),s*0.04,-1.45+i*0.24);
-    for(let i=0;i<6;i++){g.beginPath();g.arc(s*(0.38+Math.cos(i)*0.04),-s*(0.3+Math.sin(i*1.7)*0.04),s*0.012,0,6.283);g.fill();}
-    leaf(g,s*0.05,s*0.1,s*0.2,s*0.05,0.35);
-    g.restore();
-  }
-  for(let i=0;i<7;i++)leaf(g,0,-s*0.16,s*(0.2-Math.abs(i-3)*0.03),s*0.035,-Math.PI/2+(i-3)*0.2);
-  g.beginPath();g.moveTo(0,-s*0.05);g.bezierCurveTo(s*0.09,s*0.02,s*0.07,s*0.16,0,s*0.2);g.bezierCurveTo(-s*0.07,s*0.16,-s*0.09,s*0.02,0,-s*0.05);g.fill();
-  g.restore();
-}
-function sprig(g,x,y,s,col,rot){
-  g.save();g.translate(x,y);g.rotate(rot);g.strokeStyle=g.fillStyle='rgba('+col+',0.85)';g.lineCap='round';
-  g.lineWidth=s*0.03;g.beginPath();g.moveTo(0,s*0.5);g.quadraticCurveTo(s*0.2,0,0,-s*0.5);g.stroke();
-  for(let i=0;i<6;i++){const t=i/6,yy=s*(0.4-t*0.85);leaf(g,s*0.06,yy,s*0.28*(1-t*0.5),s*0.07,-0.6);leaf(g,-s*0.02,yy-s*0.05,s*0.25*(1-t*0.5),s*0.07,Math.PI+0.6);}
-  g.restore();
-}
-function damaskTex(){
-  const w=2048,h=1024,c=mkC(w,h),g=c.getContext('2d');seed=41;
-  g.fillStyle='#d8d5ce';g.fillRect(0,0,w,h);
-  for(let k=0;k<520;k++){const x=rnd()*w,y=rnd()*h,r=20+rnd()*160,l=rnd()>0.45,a=(0.03+rnd()*0.07).toFixed(3);
-    const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,l?'rgba(246,244,240,'+a+')':'rgba(150,146,138,'+a+')');q.addColorStop(1,'rgba(200,196,188,0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);}
-  g.lineWidth=1;for(let k=0;k<5000;k++){const x=rnd()*w,y=rnd()*h,len=6+rnd()*50;g.strokeStyle=rnd()>0.5?'rgba(250,249,246,0.08)':'rgba(120,116,108,0.06)';g.beginPath();g.moveTo(x,y);g.lineTo(x+len,y+(rnd()-0.5)*6);g.stroke();}
-  const o=mkC(w,h),og=o.getContext('2d');
-  const cols=['118,110,98','132,102,74','88,100,112','104,97,88','140,120,96'];
-  const cw=512,nc=4,nr=2;
-  for(let i=-1;i<=nc;i++)for(let j=-1;j<=nr;j++){
-    const im=((i%nc)+nc)%nc,jm=((j%nr)+nr)%nr;seed=1000+im*17+jm*131;
-    const x=i*cw+cw/2,y=j*cw+cw/2+((im%2)?cw/2:0);
-    motif(og,x,y,cw*0.9,pick(cols));
-    sprig(og,x+cw/2,y,cw*0.34,pick(cols),(rnd()-0.5)*0.8);
-    sprig(og,x+cw/2,y+cw/2,cw*0.26,pick(cols),Math.PI+(rnd()-0.5)*0.8);
-  }
-  seed=4242;og.globalCompositeOperation='destination-out';
-  for(let k=0;k<700;k++){const x=rnd()*w,y=rnd()*h,r=8+rnd()*90,a=(0.2+rnd()*0.45).toFixed(2);const q=og.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(0,0,0,'+a+')');q.addColorStop(1,'rgba(0,0,0,0)');og.fillStyle=q;og.fillRect(x-r,y-r,2*r,2*r);}
-  for(let k=0;k<7000;k++){og.fillStyle='rgba(0,0,0,'+(0.4+rnd()*0.5).toFixed(2)+')';og.beginPath();og.arc(rnd()*w,rnd()*h,0.6+rnd()*2.4,0,6.283);og.fill();}
-  og.globalCompositeOperation='source-over';
-  g.globalAlpha=0.8;g.drawImage(o,0,0);g.globalAlpha=1;
-  grain(g,w,h,10);
-  joints(g,w,h,2,2,'#bdb8ae',2);
-  return toTex(c,2.4,1.2);
-}
 
 /* MOON 041 fronts: fine horizontal grooves, as in the catalogue photo */
 function grooveTex(rgb){
@@ -323,8 +205,10 @@ const M={
 const MEMO={};
 function memo(k,f){if(!MEMO[k])MEMO[k]=f();return MEMO[k];}
 let floorMat=null,gc01Mat=null;
-function getFloor(){if(!floorMat)floorMat=std({map:cementTex({mw:2.4,mh:2.4,base:[234,231,224],lt:'255,254,251',dk:'160,155,146',grout:'rgb(204,200,192)',tv:6,blot:0.04,brush:true,seed:23}),roughness:0.64,metalness:0,envMapIntensity:0.45});return floorMat;}
-function getGC01(){if(!gc01Mat)gc01Mat=std({map:cementTex({mw:2.4,mh:1.2,base:[224,221,214],lt:'253,252,249',dk:'150,146,138',grout:'rgb(196,193,186)',tv:6,blot:0.04,brush:true,seed:31}),roughness:0.62,metalness:0,envMapIntensity:0.5});return gc01Mat;}
+function getFloor(){if(!floorMat){const t=lastreTex(Object.assign({aniso,onload:()=>{dirty=true;}},PAVIMENTO_GC07));t.repeat.set(1/2.4,1/2.4);floorMat=std({map:t,roughness:0.64,metalness:0,envMapIntensity:0.45});}return floorMat;}
+/* rivestimenti 60 x 120 in orizzontale: griglia di 2.4 m per rows x 0.6 m */
+function wallTiles(name,rows,base,grout){const t=lastreTex({files:[1,2,3].map(k=>name+'-'+k),cols:2,rows,tw:1.2,th:0.6,base,grout,aniso,onload:()=>{dirty=true;}});t.repeat.set(1/2.4,1/(rows*0.6));return t;}
+function getGC01(){if(!gc01Mat)gc01Mat=std({map:wallTiles('gc01',2,'rgb(214,210,201)','rgb(188,184,176)'),roughness:0.62,metalness:0,envMapIntensity:0.5});return gc01Mat;}
 function woodMat(rgb){return memo('wood'+rgb.join('_'),()=>{const t=grooveTex(rgb);return std({map:t.map,bumpMap:t.bump,bumpScale:0.0006,roughness:0.62,envMapIntensity:0.5});});}
 
 /* ---------- geometry helpers ---------- */
@@ -884,9 +768,9 @@ function mirrorRig(pos){
   return {rt,cam:camc};
 }
 
-const TILE={t:'Mirage Glocal GC07 SP Sugar, spazzolato',s:'Gres porcellanato effetto cemento 60 \u00d7 120 cm, a pavimento'};
+const TILE={t:'Mirage Glocal GC07 SP Sugar, spazzolato',s:'Gres porcellanato effetto cemento 60 \u00d7 60 cm, a pavimento'};
 const PAINT={t:'Pareti',s:'Pittura bianca sopra il rivestimento'};
-const GC01={t:'Mirage Glocal GC01 Clear, spazzolato',s:'60 \u00d7 120 cm posato in orizzontale, fuori dalla doccia fino a 120 cm da terra'};
+const GC01={t:'Mirage Glocal GC01 SP Clear, spazzolato',s:'60 \u00d7 120 cm posato in orizzontale, fuori dalla doccia fino a 120 cm da terra'};
 const TW=1.20,TS=2.40;
 
 /* sanitari sospesi File 2.0 (The.Artceram), comuni ai due bagni: vaso FLV004 + bidet FLB001 */
@@ -951,8 +835,8 @@ function buildTerra(cfg){
   ceilingWithCove(ctx,-tl,W+tk,-tk);
 
   /* tiles: GC01 outside the shower, decor 60 x 120 inside */
-  const SH={t:'Rivestimento doccia, decoro su fondo cemento chiaro',s:'60 \u00d7 120 cm in orizzontale, fino a 240 cm, come nel campione fotografato (IMG_5508). Texture ricostruita, indicativa'};
-  const mS=std({map:damaskTex(),roughness:0.55,envMapIntensity:0.55}),mW=getGC01();
+  const SH={t:'Naxos Pictura Frammenti, soft rettificato',s:'Rivestimento doccia, 60 \u00d7 120 cm in orizzontale fino a 240 cm, spessore 7 mm. Disegno ricostruito, indicativo'};
+  const mS=std({map:wallTiles('damasco',4,'rgb(231,223,215)','rgb(200,193,185)'),roughness:0.55,envMapIntensity:0.55}),mW=getGC01();
   const XS=SHX+0.01,ZS=SD-0.01;
   /* la parete della finestra resta senza rivestimento GC01 per intero */
   wallPlane(ctx,'A',0,XS,0,TW,mW,GC01);wallPlane(ctx,'B',0,W,0,TW,mW,GC01);
@@ -1115,8 +999,8 @@ function buildPrimo(cfg){
   ceilingWithCove(ctx,-tk,W+te,-tk);
 
   /* tiles: GC01 outside the shower, corten/blue 60 x 120 inside */
-  const SH={t:'Rivestimento doccia, effetto metallo corten e blu',s:'60 \u00d7 120 cm in orizzontale, fino a 240 cm, come nel campione fotografato (IMG_5509). Texture ricostruita, indicativa'};
-  const mS=std({map:cortenTex(),roughness:0.48,metalness:0.05,envMapIntensity:0.7}),mW=getGC01();
+  const SH={t:'Naxos Bold Beat, naturale rettificato',s:'Rivestimento doccia, 60 \u00d7 120 cm in orizzontale fino a 240 cm, spessore 7 mm. Disegno ricostruito, indicativo'};
+  const mS=std({map:wallTiles('corten',4,'rgb(111,98,82)','rgb(84,76,66)'),roughness:0.48,metalness:0.05,envMapIntensity:0.7}),mW=getGC01();
   wallPlane(ctx,'A',0,SX,0,TS,mS,SH);wallPlane(ctx,'L',0,SZ,0,TS,mS,SH);
   /* la parete della finestra (R) resta senza rivestimento per intero */
   wallPlane(ctx,'A',SX,W,0,TW,mW,GC01);wallPlane(ctx,'L',SZ,DZ0-0.07,0,TW,mW,GC01);wallPlane(ctx,'B',0,W,0,TW,mW,GC01);
