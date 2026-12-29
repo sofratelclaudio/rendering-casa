@@ -43,12 +43,8 @@ body.idle .tag,body.idle #bIndex,body.idle .bar,body.idle #info{opacity:0;pointe
     <button data-v="d3">Vista 3D</button>
   </div>
   <div class="row" id="cfgs">
-    <button data-cfg="1" class="on">Config. 1</button>
-    <button data-cfg="2">Config. 2</button>
-    <button data-cfg="3">Config. 3</button>
-    <button data-cfg="4">Config. 4</button>
-    <button data-cfg="5">Config. 5</button>
-    <button data-cfg="6">Config. 6</button>
+    <button id="bCam"></button>
+    <button id="bRiv"></button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -84,10 +80,10 @@ const FIRE=[
   {code:'LL630+T',name:'Atrium 70 + T',face:0.80,ret:0.30,fw:0.732,fh:0.515,bw:0.689,bh:0.493,bd:0.404,gw:0.542,gh:0.266,kw:'8,4',range:'5–9',kg:'98,7',legna:45},
   {code:'LL650+T',name:'Atrium 80 + T',face:1.00,ret:0.25,fw:0.826,fh:0.590,bw:0.783,bh:0.568,bd:0.404,gw:0.636,gh:0.341,kw:'8,8',range:'6,2–10,5',kg:'116,9',legna:50}
 ];
-/* config. 3 e 4: stessi inserti di 1 e 2 in una parete di cartongesso a faccia unica, da muro a muro */
+/* stessi inserti in una parete di cartongesso a faccia unica, da muro a muro */
 FIRE.push(Object.assign({},FIRE[0],{flat:true,face:1.60,ret:0}),Object.assign({},FIRE[1],{flat:true,face:1.70,ret:0}));
 for(const f of FIRE)Object.assign(f,{gb:0.15,low:0,tube:0.974,duct:15,rec:0.08});
-/* config. 5 e 6: Stûv 21/95 SF (monofacciale), scheda ufficiale 01/2022, versione ad apertura totale: il vetro sale.
+/* Stûv 21/95 SF (monofacciale), scheda ufficiale 01/2022, versione ad apertura totale: il vetro sale.
    fw/fh: bocca; low: quanto il corpo scende sotto la bocca; gb: dal bordo inferiore della bocca al vetro;
    rec: arretramento della cappa (qui 0, perché il corpo è più alto della mensola); tube: fino al soffitto. */
 {
@@ -95,6 +91,9 @@ for(const f of FIRE)Object.assign(f,{gb:0.15,low:0,tube:0.974,duct:15,rec:0.08})
   s.tube=H-(0.45-s.low+s.bh);
   FIRE.push(Object.assign({},s,{face:1.10,ret:0.40}),Object.assign({},s,{flat:true,face:2.23,ret:0}));
 }
+/* scelte: tipo di camino e rivestimento (0 = ad angolo con mensola, 1 = parete piana); i numeri sono indici di FIRE */
+const CAMINI=[{file:'ll630',i:[0,2]},{file:'ll650',i:[1,3]},{file:'stuv2195',i:[4,5]}];
+const RIV=[{n:'ad angolo',d:'ad angolo con mensola',file:'angolo'},{n:'parete piana',d:'parete piana in cartongesso',file:'piana'}];
 const INS_Y=0.45;                        /* base del telaio o della bocca da terra (ipotesi) */
 const side=f=>f.ret+f.face/Math.SQRT2;              /* ingombro del rivestimento su ciascuna parete */
 const mantel=f=>Math.round((INS_Y+f.fh+0.08)*100)/100;
@@ -348,15 +347,16 @@ const VIEWS={
   pianta:{t:'Pianta',o:[0,0.001,6.4*L/4.4]},
   d3:{t:'Vista 3D',o:[-0.75,0.85,6.2*L/4.4]}
 };
-let cfg=0,night=false,view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
+let cam=0,riv=0,cfg=0,night=false,view='insieme',yaw=0,pitch=0,zoom=1;    /* 'in' */
 let theta=0,phi=0.8,dist=6;                 /* 'out' */
 const pos=new THREE.Vector3();
 let dirty=true;
+function setTitle(){$('title').textContent='Salotto · '+VIEWS[view].t+' — '+FIRE[cfg].code+', '+RIV[riv].n;}
 function setView(v){
   view=v;const d=VIEWS[v];zoom=1;
   if(d.p){pos.set(...d.p);const e=new THREE.Vector3(...d.a).sub(pos);yaw=Math.atan2(-e.x,-e.z);pitch=Math.atan2(e.y,Math.hypot(e.x,e.z));}
   else{[theta,phi,dist]=d.o;}
-  $('title').textContent='Salotto · '+d.t+' — config. '+(cfg+1);$('info').hidden=true;
+  setTitle();$('info').hidden=true;
   document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   dirty=true;
 }
@@ -418,12 +418,12 @@ toggle($('bFire'),'fire','camino');toggle($('bDoor'),'door','porta');toggle($('b
 
 /* ---------- configurazioni e luce ---------- */
 const gaps=()=>{const a=side(FIRE[cfg]);return {door:DOOR.toCorner-a,win:WIN.toCorner-a,a};};
-function setCfg(i){
-  cfg=i;fires.forEach((g,k)=>{g.visible=k===i;});glow.intensity=night?1.1:0.35;
+function setCfg(){
+  const i=CAMINI[cam].i[riv];cfg=i;fires.forEach((g,k)=>{g.visible=k===i;});glow.intensity=night?1.1:0.35;
   const g=gaps();glow.position.set(M-g.a*0.85,0.75,-M+g.a*0.85);
   $('gap').textContent='Camino–porta: '+cm(g.door)+' cm · camino–finestra: '+cm(g.win)+' cm';
-  document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.classList.toggle('on',+b.dataset.cfg===i+1));
-  setView(view);
+  $('bCam').textContent='Camino: '+FIRE[i].code+' ›';$('bRiv').textContent='Rivestimento: '+RIV[riv].n+' ›';
+  setTitle();$('info').hidden=true;dirty=true;
 }
 $('bNight').addEventListener('click',()=>{
   night=!night;$('bNight').classList.toggle('on',night);
@@ -431,7 +431,8 @@ $('bNight').addEventListener('click',()=>{
   lamp.intensity=night?0.75:0;glow.intensity=night?1.1:0.35;
   scene.background.set(night?0x22252b:0xe4e1da);mSky.color.set(night?0x2b3440:0xdcebf3);dirty=true;
 });
-document.querySelectorAll('#cfgs [data-cfg]').forEach(b=>b.addEventListener('click',()=>setCfg(+b.dataset.cfg-1)));
+$('bCam').addEventListener('click',()=>{cam=(cam+1)%CAMINI.length;setCfg();});
+$('bRiv').addEventListener('click',()=>{riv=1-riv;setCfg();});
 
 /* ---------- DXF: pianta e quattro pareti, in cm ---------- */
 function dxfBuilder(){
@@ -459,7 +460,7 @@ function dxfBuilder(){
 function makeDXF(){
   const f=FIRE[cfg],B=dxfBuilder(),W=L*100,T=TW*100,a=side(f)*100,r=f.ret*100,H1=H*100,my=mantel(f)*100;
   const X=x=>(x+M)*100,Y=z=>(M-z)*100;                 /* porta in alto, come nella vista in pianta */
-  const tag='SALOTTO - CONFIGURAZIONE '+(cfg+1)+' - inserto '+(f.dxf||f.code);
+  const tag='SALOTTO - camino '+(f.dxf||f.code)+', rivestimento '+RIV[riv].d;
   const quota=(x0,y0,x1,y1,txt)=>{B.line('QUOTE',x0,y0,x1,y1);const h=y0===y1;
     for(const [x,y] of [[x0,y0],[x1,y1]])B.line('QUOTE',x-(h?0:4),y-(h?4:0),x+(h?0:4),y+(h?4:0));
     B.text('QUOTE',(x0+x1)/2+(h?-8:4),(y0+y1)/2+(h?3:0),5,txt);};
@@ -509,7 +510,7 @@ function makeDXF(){
 function download(name,href){const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();}
 function say(t,s){$('it').textContent=t;$('is').textContent=s;$('info').hidden=false;}
 $('bDxf').addEventListener('click',()=>{
-  const name='salotto_config'+(cfg+1)+'.dxf',url=URL.createObjectURL(new Blob([makeDXF()],{type:'application/dxf'}));
+  const name='salotto_'+CAMINI[cam].file+'_'+RIV[riv].file+'.dxf',url=URL.createObjectURL(new Blob([makeDXF()],{type:'application/dxf'}));
   download(name,url);setTimeout(()=>URL.revokeObjectURL(url),2000);
   say('Disegno tecnico DXF',name+' — pianta e prospetti delle quattro pareti, in scala reale (unità cm)');
 });
@@ -541,7 +542,7 @@ $('bPlanQuota').addEventListener('click',()=>{
   const g=gaps();
   drawQuote(o,px(dh[2],-M+0.12),px(M-g.a,-M+0.12),g.door);
   drawQuote(o,px(M-0.12,wh[0]),px(M-0.12,-M+g.a),g.win);
-  const name='pianta_quotata_salotto_config'+(cfg+1)+'.png';
+  const name='pianta_quotata_salotto_'+CAMINI[cam].file+'_'+RIV[riv].file+'.png';
   download(name,out.toDataURL('image/png'));
   say('Pianta con quota',name+' — distanze libere fra caminetto, porta e finestra');
 });
@@ -556,7 +557,7 @@ addEventListener('pointerdown',()=>{revealTap=document.body.classList.contains('
 ['pointerdown','pointermove','pointerup','wheel','keydown'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
 
 function resize(){renderer.setSize(innerWidth,innerHeight,false);dirty=true;}
-addEventListener('resize',resize);resize();setCfg(0);wake();
+addEventListener('resize',resize);resize();setCfg();setView('insieme');wake();
 
 let last=performance.now();
 (function loop(now){
