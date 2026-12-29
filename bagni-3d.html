@@ -56,12 +56,16 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
     <button data-v="d3">Vista 3D</button>
   </div>
   <div class="row" id="cfgs">
-    <button data-cfg="1" class="on">Lavabo 1 · 60 cm</button>
-    <button data-cfg="2">Lavabo 2 · 65 cm</button>
+    <button data-cfg="1" class="on">Config. 1</button>
+    <button data-cfg="2">Config. 2</button>
+    <button data-cfg="3">Config. 3</button>
+    <button data-cfg="4">Config. 4</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
   <div class="row">
+    <button data-lav="1" class="on">Lavabo 1 · 60 cm</button>
+    <button data-lav="2">Lavabo 2 · 65 cm</button>
     <button id="bDoor">Apri box doccia</button>
     <button id="bRoom">Apri porta</button>
     <button id="bWin1">Apri finestra</button>
@@ -88,7 +92,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · mensole in legno, lavabo Ideal Standard i.life A da 60 o 65 a scelta, doccia 80×100</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · mensole in legno, lavabo Ideal Standard i.life A da 60 o 65 a scelta, doccia 80×100 · 4 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -104,7 +108,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle .bar,body.idle #info
           <path d="M0 84 V0 H267 V38 M267 138 V172 H0 V164" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M263 38 V138 M271 38 V138" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80</span></span>
+        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 4 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
     </div>
@@ -204,11 +208,37 @@ const M={
 };
 const MEMO={};
 function memo(k,f){if(!MEMO[k])MEMO[k]=f();return MEMO[k];}
-let floorMat=null,gc01Mat=null;
-function getFloor(){if(!floorMat){const t=lastreTex(Object.assign({aniso,onload:()=>{dirty=true;}},PAVIMENTO_GC07));t.repeat.set(1/2.4,1/2.4);floorMat=std({map:t,roughness:0.64,metalness:0,envMapIntensity:0.45});}return floorMat;}
-/* rivestimenti 60 x 120 in orizzontale: griglia di 2.4 m per rows x 0.6 m */
-function wallTiles(name,rows,base,grout){const t=lastreTex({files:[1,2,3].map(k=>name+'-'+k),cols:2,rows,tw:1.2,th:0.6,base,grout,aniso,onload:()=>{dirty=true;}});t.repeat.set(1/2.4,1/(rows*0.6));return t;}
-function getGC01(){if(!gc01Mat)gc01Mat=std({map:wallTiles('gc01',2,'rgb(214,210,201)','rgb(188,184,176)'),roughness:0.62,metalness:0,envMapIntensity:0.5});return gc01Mat;}
+/* quando le lastre sono caricate si rifanno anche i riflessi nello specchio */
+let tilesT=0;
+function tilesReady(){dirty=true;clearTimeout(tilesT);tilesT=setTimeout(()=>{if(cur){updateShadows();capture();dirty=true;}},60);}
+/* lastre 60 x 120 in orizzontale: griglia di 2.4 x 2.4 m, le uv dei piani sono in metri */
+function tiles120(name,base,grout,o){
+  const t=lastreTex({files:[1,2,3].map(k=>name+'-'+k),cols:2,rows:4,tw:1.2,th:0.6,base,grout,aniso,onload:tilesReady});
+  t.repeat.set(1/2.4,1/2.4);return std(Object.assign({map:t,metalness:0},o));
+}
+const TILES={
+  pav07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 60 cm',mk:()=>{const t=lastreTex(Object.assign({aniso,onload:tilesReady},PAVIMENTO_GC07));t.repeat.set(1/2.4,1/2.4);return std({map:t,roughness:0.64,metalness:0,envMapIntensity:0.45});}},
+  gc07:{n:'Mirage Glocal GC07 SP Sugar, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc07-60x120','rgb(234,231,224)','rgb(204,200,192)',{roughness:0.64,envMapIntensity:0.45})},
+  gc01:{n:'Mirage Glocal GC01 SP Clear, spazzolato',f:'60 \u00d7 120 cm',mk:()=>tiles120('gc01','rgb(214,210,201)','rgb(188,184,176)',{roughness:0.62,envMapIntensity:0.5})},
+  beat:{n:'Naxos Bold Beat, naturale rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('corten','rgb(111,98,82)','rgb(84,76,66)',{roughness:0.48,metalness:0.05,envMapIntensity:0.7})},
+  framm:{n:'Naxos Pictura Frammenti, soft rettificato',f:'60 \u00d7 120 cm, spessore 7 mm. Disegno ricostruito, indicativo',mk:()=>tiles120('damasco','rgb(231,223,215)','rgb(200,193,185)',{roughness:0.55,envMapIntensity:0.55})}
+};
+const tileMat=k=>memo('tile_'+k,TILES[k].mk);
+/* configurazioni dei rivestimenti, uguali nei due bagni: doccia, pareti, pavimento */
+const CFG=[
+  {doccia:'beat',pareti:'gc07',pav:'pav07'},
+  {doccia:'framm',pareti:'gc01',pav:'pav07'},
+  {doccia:'beat',pareti:'gc07',pav:'beat'},
+  {doccia:'framm',pareti:'gc01',pav:'framm'}
+];
+function applyTiles(r,i){
+  const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
+  put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino a 240 cm. ');
+  put(r.tiles.pareti,c.pareti,'Pareti: fino a 240 cm dietro il lavabo, fino a 120 cm sulle altre. ');
+  put([r.tiles.pav],c.pav,'Pavimento. ');
+  r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+(c.pav==='pav07'?' 60x60':' 60x120');
+}
 function woodMat(rgb){return memo('wood'+rgb.join('_'),()=>{const t=grooveTex(rgb);return std({map:t.map,bumpMap:t.bump,bumpScale:0.0006,roughness:0.62,envMapIntensity:0.5});});}
 
 /* ---------- geometry helpers ---------- */
@@ -702,6 +732,7 @@ function generateDXF(m){
     dxfElevation(B,ox,0,m,w);
     ox+=span*100+GAP;
   });
+  if(m.note)B.text('TESTI',0,plan.h+56,4.5,m.note);
   B.text('TESTI',0,plan.h+40,9,m.cfgLabel);
   B.text('TESTI',0,plan.h+24,4.5,'Disegno generato automaticamente dal modello 3D — quote in cm');
   return B.build();
@@ -768,9 +799,7 @@ function mirrorRig(pos){
   return {rt,cam:camc};
 }
 
-const TILE={t:'Mirage Glocal GC07 SP Sugar, spazzolato',s:'Gres porcellanato effetto cemento 60 \u00d7 60 cm, a pavimento'};
 const PAINT={t:'Pareti',s:'Pittura bianca sopra il rivestimento'};
-const GC01={t:'Mirage Glocal GC01 SP Clear, spazzolato',s:'60 \u00d7 120 cm posato in orizzontale, fuori dalla doccia fino a 120 cm da terra'};
 const TW=1.20,TS=2.40;
 
 /* sanitari sospesi File 2.0 (The.Artceram), comuni ai due bagni: vaso FLV004 + bidet FLB001 */
@@ -798,7 +827,7 @@ function file2Bidet(x,side){
 }
 
 /* =================== GROUND FLOOR: 235 x 195 =================== */
-function buildTerra(cfg){
+function buildTerra(lav){
   const W=2.32,D=1.92,dR=W-2.35,dB=D-1.95;R=new THREE.Group();scene.add(R);
   const walls=makeWalls(W,D),ctx={W,D,walls},AG=walls.A.g,BG=walls.B.g,LG=walls.L.g,RG=walls.R.g;
   /* piatto doccia nell'angolo fra la parete dei sanitari (A) e quella della porta (R):
@@ -818,8 +847,8 @@ function buildTerra(cfg){
   const tk=0.10,tl=0.34,HT=H+0.12,NICHE=0.20;
   /* il pavimento prosegue dentro la resede (x:-NICHE-0, z:0-0.625), altrimenti in fondo
      all'incavo si vedrebbe il massetto invece del gres */
-  const fl=planeFrom([[0,0],[W,0],[W,D],[-NICHE,D],[-NICHE,D-0.625],[0,D-0.625]],null,getFloor());
-  fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);fl.userData.info=TILE;
+  const fl=planeFrom([[0,0],[W,0],[W,D],[-NICHE,D],[-NICHE,D-0.625],[0,D-0.625]],null,tileMat('pav07'));
+  fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);
   bx(-tl,W+tk,0,HT,-tk,0,M.plaster,AG);
   bx(-tl,W+tk,0,H+GH+0.12,D,D+tk,M.plaster,BG);
   /* resede profonda 20 cm: nei tratti interessati la muratura si ferma a -NICHE invece di
@@ -834,16 +863,12 @@ function buildTerra(cfg){
   bx(-tl,W+tk,-0.12,-0.001,-tk,D+tk,M.plaster,R,false);
   ceilingWithCove(ctx,-tl,W+tk,-tk);
 
-  /* tiles: GC01 outside the shower, decor 60 x 120 inside */
-  const SH={t:'Naxos Pictura Frammenti, soft rettificato',s:'Rivestimento doccia, 60 \u00d7 120 cm in orizzontale fino a 240 cm, spessore 7 mm. Disegno ricostruito, indicativo'};
-  const mS=std({map:wallTiles('damasco',4,'rgb(231,223,215)','rgb(200,193,185)'),roughness:0.55,envMapIntensity:0.55}),mW=getGC01();
-  const XS=SHX+0.01,ZS=SD-0.01;
-  /* la parete della finestra resta senza rivestimento GC01 per intero */
-  wallPlane(ctx,'A',0,XS,0,TW,mW,GC01);wallPlane(ctx,'B',0,W,0,TW,mW,GC01);
-  wallPlane(ctx,'R',ZS,1.0,0,TW,mW,GC01);wallPlane(ctx,'R',1.86+dB,D,0,TW,mW,GC01);
-  wallPlane(ctx,'A',XS,W,0,TS,mS,SH);wallPlane(ctx,'R',0,ZS,0,TS,mS,SH);
+  /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
+  const XS=SHX+0.01,ZS=SD-0.01,wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
+  /* la parete della finestra resta senza rivestimento per intero; quella del lavabo (B) arriva a 240 cm */
+  const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TS),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
   tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS+0.01,0,0.011,AG);tp(XS-0.011,W,TS,TS+0.01,0,0.011,AG);
-  tp(0,W,TW,TW+0.01,D-0.011,D,BG);
+  tp(0,W,TS,TS+0.01,D-0.011,D,BG);
   tp(W-0.011,W,TS,TS+0.01,0,ZS+0.011,RG);tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
   /* window on wall L, lowered by 20 cm */
@@ -908,7 +933,7 @@ function buildTerra(cfg){
   const col=buildColumn(0,D-0.10,'Nell\u2019angolo tra il lavabo e la parete della finestra, copre una tubazione');
   /* due mensole in legno con lavabo sospeso: a scelta 1 = Ideal Standard i.life A 60, 2 = i.life A 65 */
   const wood=woodMat([168,136,104]);
-  const sh=buildShelves({x0:0,cx:0.70,top:0.70,col:0.10,D:D,mat:wood,basin:['ilife60','ilife65'][cfg-1]});
+  const sh=buildShelves({x0:0,cx:0.70,top:0.70,col:0.10,D:D,mat:wood,basin:['ilife60','ilife65'][lav-1]});
   let furn=sh.polys,dxfFurn=furn.map(p=>({poly:p,y0:sh.y0,y1:sh.y1,label:'Mensole e lavabo'}));
   const MX0=0.30,MW=0.80;
   furn=furn.concat([rectPoly(col.rect)]);
@@ -944,7 +969,6 @@ function buildTerra(cfg){
   const envRT=new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
   const envCam=new THREE.CubeCamera(0.05,30,envRT);envCam.position.set(W/2,1.3,D/2);R.add(envCam);
   const dxf={
-    cfgLabel:'BAGNO PIANO TERRA - LAVABO '+['60','65'][cfg-1],
     W,D,wallThk:tk,ceilH:H+GH,
     openings:[
       {wall:'L',type:'window',from:0.14,to:0.625,y0:WY0,y1:WY1},
@@ -961,7 +985,7 @@ function buildTerra(cfg){
     ].concat(nicheCab?[{wall:'L',layer:'ARREDO',label:'Mobiletto resede',u0:D-0.625,u1:D,v0:CABY0,v1:CABY1}]:[])
   };
   return {
-    key:'terra',cfg:cfg,name:'Bagno piano terra',title:'Bagno piano terra, 232 \u00d7 192 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
+    key:'terra',tiles,dxfName:'BAGNO PIANO TERRA, LAVABO '+['60','65'][lav-1],name:'Bagno piano terra',title:'Bagno piano terra, 232 \u00d7 192 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([SHX,W,0,SD]),
     dayI:0.27,nightI:0.42,
     showerAnim:e=>{doorF.position.x=SW*0.4*e;doorS.position.z=-SD*0.4*e;},
@@ -980,7 +1004,7 @@ function buildTerra(cfg){
 }
 
 /* =================== FIRST FLOOR: 270 x 175 =================== */
-function buildPrimo(cfg){
+function buildPrimo(){
   const W=2.67,D=1.72,dR=W-2.70,dB=D-1.75;R=new THREE.Group();scene.add(R);
   const walls=makeWalls(W,D),ctx={W,D,walls},AG=walls.A.g,BG=walls.B.g,LG=walls.L.g,RG=walls.R.g;
   const SX=1.00,SZ=0.80,DZ0=0.87+dB,DZ1=1.67+dB,DH=2.15,WZ0=0.38,WZ1=1.38,WY0=0.90,WY1=2.00;
@@ -989,7 +1013,7 @@ function buildPrimo(cfg){
   const tL=planeFrom([[0,0],[D-DZ1,0],[D-DZ1,DH],[D-DZ0,DH],[D-DZ0,0],[D,0],[D,H],[0,H]],null,M.paint);tL.rotation.y=Math.PI/2;tL.position.set(0.002,0,D);LG.add(tL);
   const tR=planeFrom(rect(D,H),[[WZ0,WY0,WZ1,WY1]],M.paint);tR.rotation.y=-Math.PI/2;tR.position.set(W-0.002,0,0);RG.add(tR);
   [tA,tB,tL,tR].forEach(m=>m.userData.info=PAINT);
-  const fl=planeFrom(rect(W,D),null,getFloor());fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);fl.userData.info=TILE;
+  const fl=planeFrom(rect(W,D),null,tileMat('pav07'));fl.rotation.x=-Math.PI/2;fl.position.set(0,0,D);R.add(fl);
   const tk=0.10,te=0.30,HT=H+0.12;
   bx(-tk,W+te,0,HT,-tk,0,M.plaster,AG);
   bx(-tk,W+te,0,H+GH+0.12,D,D+tk,M.plaster,BG);
@@ -998,15 +1022,13 @@ function buildPrimo(cfg){
   bx(-tk,W+te,-0.12,-0.001,-tk,D+tk,M.plaster,R,false);
   ceilingWithCove(ctx,-tk,W+te,-tk);
 
-  /* tiles: GC01 outside the shower, corten/blue 60 x 120 inside */
-  const SH={t:'Naxos Bold Beat, naturale rettificato',s:'Rivestimento doccia, 60 \u00d7 120 cm in orizzontale fino a 240 cm, spessore 7 mm. Disegno ricostruito, indicativo'};
-  const mS=std({map:wallTiles('corten',4,'rgb(111,98,82)','rgb(84,76,66)'),roughness:0.48,metalness:0.05,envMapIntensity:0.7}),mW=getGC01();
-  wallPlane(ctx,'A',0,SX,0,TS,mS,SH);wallPlane(ctx,'L',0,SZ,0,TS,mS,SH);
-  /* la parete della finestra (R) resta senza rivestimento per intero */
-  wallPlane(ctx,'A',SX,W,0,TW,mW,GC01);wallPlane(ctx,'L',SZ,DZ0-0.07,0,TW,mW,GC01);wallPlane(ctx,'B',0,W,0,TW,mW,GC01);
+  /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
+  const wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
+  /* la parete della finestra (R) resta senza rivestimento per intero; quella del lavabo (B) arriva a 240 cm */
+  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TS)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
   tp(SX+0.011,W,TW,TW+0.01,0,0.011,AG);tp(SX,SX+0.011,TW,TS+0.01,0,0.011,AG);tp(0,SX+0.011,TS,TS+0.01,0,0.011,AG);
   tp(0,0.011,TS,TS+0.01,0,SZ+0.011,LG);tp(0,0.011,TW,TS,SZ,SZ+0.011,LG);tp(0,0.011,TW,TW+0.01,SZ+0.011,DZ0-0.07,LG);
-  tp(0,W,TW,TW+0.01,D-0.011,D,BG);
+  tp(0,W,TS,TS+0.01,D-0.011,D,BG);
 
   /* window on wall R, lowered by 20 cm */
   const win=new THREE.Group();RG.add(win);win.userData.info={t:'Finestra a due ante',s:'Larghezza circa 100 cm, letta dalla pianta; davanzale a 90 cm e altezza 110 cm. Due ante indipendenti a battente, apribili separatamente verso l\u2019interno'};
@@ -1113,7 +1135,6 @@ function buildPrimo(cfg){
   const envRT=new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
   const envCam=new THREE.CubeCamera(0.05,30,envRT);envCam.position.set(W/2,1.3,D/2);R.add(envCam);
   const dxf={
-    cfgLabel:'BAGNO PRIMO PIANO',
     W,D,wallThk:tk,ceilH:H+GH,
     openings:[
       {wall:'R',type:'window',from:WZ0,to:WZ1,y0:WY0,y1:WY1},
@@ -1130,7 +1151,7 @@ function buildPrimo(cfg){
     ]
   };
   return {
-    key:'primo',cfg:cfg,name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
+    key:'primo',tiles,dxfName:'BAGNO PRIMO PIANO',name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([0,SX,0,SZ]),
     dayI:0.18,nightI:0.28,
     showerAnim:e=>{doorF.position.x=-trF*e;doorS.position.z=-trS*e;},
@@ -1160,7 +1181,7 @@ scene.environment=pmrem.fromScene(envScene,0.04).texture;
 /* ---------- camera + cutaway ---------- */
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.03,80);
 const tgt=new THREE.Vector3();const sph=new THREE.Spherical();
-const rooms={};let cur=null,curKey='terra',curCfg=1;
+const rooms={};let cur=null,curKey='terra',curCfg=1,curLav=1;
 let dirty=true,tw=null,curView='ingresso',night=false,envTarget=null;
 function setL(o,l){o.traverse(x=>x.layers.set(l));}
 function showAll(){for(const k in cur.walls){setL(cur.walls[k].g,0);cur.walls[k].hidden=false;}}
@@ -1339,7 +1360,8 @@ function exportPlanWithQuota(){
 }
 function labels(){
   const a=cur.anim;
-  document.querySelectorAll('#cfgs button[data-cfg]').forEach(b=>{b.classList.toggle('on',+b.dataset.cfg===curCfg);b.style.display=curKey==='terra'?'':'none';});
+  document.querySelectorAll('#cfgs button[data-cfg]').forEach(b=>{b.classList.toggle('on',+b.dataset.cfg===curCfg);});
+  document.querySelectorAll('button[data-lav]').forEach(b=>{b.classList.toggle('on',+b.dataset.lav===curLav);b.style.display=curKey==='terra'?'':'none';});
   $('bDoor').classList.toggle('on',!!a.doorGoal);$('bDoor').textContent=a.doorGoal?'Chiudi box doccia':'Apri box doccia';
   $('bRoom').classList.toggle('on',!!a.rdGoal);$('bRoom').textContent=a.rdGoal?'Chiudi porta':'Apri porta';
   const wn=cur.winNames||[];
@@ -1373,24 +1395,26 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-/* nel bagno al piano terra curCfg è il lavabo scelto (1 o 2); il primo piano non ha varianti */
-const fileTag=()=>curKey==='terra'?'piano_terra_lavabo'+['60','65'][curCfg-1]:'primo_piano';
-function openRoom(key,cfg,keepView){
-  curKey=key;curCfg=cfg||1;
-  const id=key+curCfg;
+/* curCfg: rivestimenti (1-4), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
+const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
+function setTitle(){$('title').textContent=cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
+function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
+function openRoom(key,lav,keepView){
+  curKey=key;curLav=lav||1;if(!keepView)curCfg=1;
+  const id=key+curLav;
   $('load').textContent='Preparo il '+(key==='terra'?'bagno del piano terra':'bagno del primo piano')+'\u2026';$('load').hidden=false;
   const view=keepView&&cur?curView:'ingresso';
   /* cambiando lavabo restano inquadratura, porte e finestre come sono */
   const keep=keepView&&cur?{a:Object.assign({},cur.anim)}:null;
   setTimeout(()=>{
     try{
-      if(!rooms[id]){const r=key==='terra'?buildTerra(curCfg):buildPrimo(curCfg);r.anim={doorT:0,doorGoal:0,rdT:0,rdGoal:0,w1T:0,w1Goal:0,w2T:0,w2Goal:0};rooms[id]=r;}
+      if(!rooms[id]){const r=key==='terra'?buildTerra(curLav):buildPrimo();r.anim={doorT:0,doorGoal:0,rdT:0,rdGoal:0,w1T:0,w1Goal:0,w2T:0,w2Goal:0};rooms[id]=r;}
       for(const k in rooms)rooms[k].R.visible=(k===id);
       cur=rooms[id];R=cur.R;
       const a=cur.anim;a.doorT=a.doorGoal=a.rdT=a.rdGoal=0;a.w1T=a.w1Goal=a.w2T=a.w2Goal=0;
       if(keep){Object.assign(a,keep.a);a.doorT=a.doorGoal;a.rdT=a.rdGoal;a.w1T=a.w1Goal;a.w2T=a.w2Goal;keep.p=cam.position.clone();keep.t=tgt.clone();keep.f=cam.fov;}
       cur.showerAnim(a.doorT);cur.doorAnim(a.rdT);(cur.winAnim||[]).forEach((f,i)=>f(i?a.w2T:a.w1T));
-      $('title').textContent=cur.title+(key==='terra'?' \u2014 lavabo '+['60','65'][curCfg-1]:'');
+      applyTiles(cur,curCfg);setTitle();
       lightState(cur);labels();gapText();
       goView(view,true);
       if(keep){cam.position.copy(keep.p);tgt.copy(keep.t);cam.fov=keep.f;cam.updateProjectionMatrix();cam.lookAt(tgt);syncSph();applyCut();}
@@ -1402,7 +1426,8 @@ function openRoom(key,cfg,keepView){
 }
 function openHome(){hideInfo();wakeUI();$('home').hidden=false;$('home').scrollTop=0;}
 document.querySelectorAll('#home .card').forEach(b=>b.addEventListener('click',()=>openRoom(b.dataset.room,1)));
-document.querySelectorAll('#cfgs button[data-cfg]').forEach(b=>b.addEventListener('click',()=>{const c=+b.dataset.cfg;if(c!==curCfg)openRoom(curKey,c,true);}));
+document.querySelectorAll('#cfgs button[data-cfg]').forEach(b=>b.addEventListener('click',()=>{const c=+b.dataset.cfg;if(cur&&c!==curCfg)setCfg(c);}));
+document.querySelectorAll('button[data-lav]').forEach(b=>b.addEventListener('click',()=>{const v=+b.dataset.lav;if(v!==curLav)openRoom(curKey,v,true);}));
 $('bDxf').addEventListener('click',()=>{
   const name='bagno_'+fileTag()+'.dxf';
   const a=document.createElement('a');

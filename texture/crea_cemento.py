@@ -1,7 +1,7 @@
-"""Genera le facce del gres effetto cemento spazzolato Mirage Glocal: GC 01 Clear SP (60 x 120) e GC 07 Sugar SP (60 x 60).
+"""Genera le facce del gres effetto cemento spazzolato Mirage Glocal: GC 01 Clear SP (60 x 120) e GC 07 Sugar SP (60 x 60 e 60 x 120).
 
 Il disegno è calcolato, non copiato: dal catalogo vengono solo il colore medio e l'ampiezza delle variazioni.
-Uso: python3 crea_cemento.py     -> gc01-1..3.jpg (1024 x 2048) e gc07-1..4.jpg (1024 x 1024)
+Uso: python3 crea_cemento.py     -> gc01-1..3.jpg (1024 x 2048) gc07-1..4.jpg (1024 x 1024) e gc07-60x120-1..3.jpg (1024 x 2048)
 """
 import numpy as np
 from PIL import Image
@@ -12,6 +12,7 @@ W, H = 1024, 2048
 TIPI = {
     "gc01": ((214, 210, 201), 5.1, H, (101, 202, 303)),
     "gc07": ((234, 231, 224), 3.3, W, (411, 422, 433, 444)),
+    "gc07-60x120": ((234, 231, 224), 3.3, H, (511, 522, 533)),
 }
 
 
