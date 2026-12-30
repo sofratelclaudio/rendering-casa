@@ -100,7 +100,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · mobiletto bianco panna con piano in castagno, lavabo Ideal Standard i.life A da 60 o 65 a scelta, doccia 80×100 · 4 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · piano in castagno con mobile Ideal Standard i.life S 60 a un cassetto, lavabo i.life A da 60 o 65 a scelta, doccia 80×100 · 9 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -115,7 +115,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 84 V0 H267 V38 M267 138 V172 H0 V164" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M263 38 V138 M271 38 V138" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 4 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 9 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
     </div>
@@ -358,13 +358,12 @@ function buildMoon(o){
 }
 
 /* ---------- piano terra: piano in castagno massello con bordo naturale, spesso 3 cm, e sotto,
-   a contatto, un mobiletto sospeso bianco panna a un cassetto; il piano prosegue oltre, sagomato
-   da 115 cm sul lato muro a 85 cm sul lato interno ---------- */
+   a contatto, il mobile Ideal Standard i.life S 60 a un cassetto; la testata del piano segue il fianco del lavabo ---------- */
 function buildShelves(o){
-  const D=o.D,x0=o.x0,wood=castagnoMat(),pan=pannaMat(),dep=0.40,th=0.03,cx=o.cx,CAB=0.90,FR=0.06;
-  /* la testata lato porta segue il fianco del lavabo: dritta e parallela a 8 cm dal bordo della vasca
-     (almeno 4 cm oltre il mobiletto, che finisce a 1,05), con l'angolo frontale arrotondato come la vasca */
-  const BWs=o.basin==='ilife65'?0.65:o.basin==='ilife60'?0.60:0.66,LW=Math.max(cx+BWs/2+0.08,1.09);
+  const D=o.D,x0=o.x0,wood=castagnoMat(),dep=0.40,th=0.03,cx=o.cx,FR=0.06;
+  /* la testata lato porta segue il fianco del lavabo: dritta e parallela a 8 cm dal bordo della vasca,
+     con l'angolo frontale arrotondato come la vasca */
+  const BWs=o.basin==='ilife65'?0.65:o.basin==='ilife60'?0.60:0.66,LW=cx+BWs/2+0.08;
   const gr=new THREE.Group();R.add(gr);
   gr.userData.info={t:'Piano in castagno massello',s:'Tavola con bordo naturale irregolare, spessore 3 cm, profonda circa 40 cm e lunga '+Math.round(LW*100)+' cm, a 70 cm da terra. Verso la porta la testata segue il fianco del lavabo, a circa 8 cm dalla vasca, con l\u2019angolo frontale arrotondato. Venatura e bordo indicativi: dipendono dalla tavola scelta'};
   /* profilo in pianta: u lungo la parete a partire dalla finestra, v profondita' dal muro.
@@ -401,35 +400,26 @@ function buildShelves(o){
   const uvG={generateTopUV:(g,v,a,b,c)=>[a,b,c].map(i=>new THREE.Vector2(v[i*3],v[i*3+1])),
     generateSideWallUV:(g,v,a,b,c,d)=>[a,b,c,d].map(i=>new THREE.Vector2(v[i*3]-v[i*3+1],v[i*3+2]+0.02))};
   const geo=new THREE.ExtrudeGeometry(new THREE.Shape(edge),{UVGenerator:uvG,depth:th-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:3});
-  const yT=o.top,yB=0.27;
+  const yT=o.top,yB=yT-0.03-0.44;
   {const m=new THREE.Mesh(geo,wood);m.rotation.x=-Math.PI/2;m.position.set(x0,yT-th+bv,D);add(m,gr);}
-  /* mobiletto sospeso, bianco panna, 90 x 36 x 40 cm, a contatto con il piano in castagno: top
-     proprio di 1,8 cm e frontale unico col bordo alto smussato verso l'interno, che fa da presa */
-  /* staccato di 15 cm dalla parete della finestra, verso il centro del lavabo */
-  const CABX=0.15,cy0=yB,cy1=yT-th,cd=0.36,sp=0.018,xa=x0+CABX+0.002,xb=x0+CABX+CAB,zf=D-cd,luce=0.012;
+  /* mobile Ideal Standard i.life S 60, un cassetto (T5292): 60 x 37,5 x 44 cm, bianco opaco, sospeso a contatto
+     col piano. Ipotesi: cassetto con lo scavo per lo scarico decentrato su richiesta, fianco sinistro (visto dal
+     lavabo, lato scaldasalviette) a 20 cm dall'asse dello scarico, quindi il mobile va da cx-0.40 a cx+0.20 */
+  const LS=0.60,cd=0.375,cy1=yT-th,cy0=cy1-0.44,xa=cx+0.20-LS,xb=cx+0.20,zf=D-cd,ft=0.018,sp=0.016;
+  const mw=memo('ilifeS_bianco',()=>std({color:0xf1f0ec,roughness:0.72,envMapIntensity:0.35}));
   const cb=new THREE.Group();gr.add(cb);
-  cb.userData.info={t:'Mobiletto bianco panna',s:'Sospeso, 90 \u00d7 36 \u00d7 40 cm, a 15 cm dalla parete della finestra, un cassetto, finitura uniforme bianco panna. Ha un top proprio, a contatto con il piano in castagno che vi appoggia sopra'};
-  bx(xa,xb,cy1-sp,cy1,zf,D,pan,cb);
-  bx(xa,xa+sp,cy0,cy1-sp,zf+0.036,D,pan,cb);
-  bx(xb-sp,xb,cy0,cy1-sp,zf+0.036,D,pan,cb);
-  bx(xa+sp,xb-sp,cy0,cy1-sp,D-sp,D,pan,cb);
-  bx(xa+sp,xb-sp,cy0,cy0+sp,zf+0.036,D-sp,pan,cb);
-  bx(xa+sp,xb-sp,cy1-sp-0.050,cy1-sp,zf+0.060,zf+0.060+sp,pan,cb);
+  cb.userData.info={t:'Mobile Ideal Standard i.life S 60, un cassetto (T5292)',s:'60 \u00d7 37,5 \u00d7 44 cm, bianco opaco, sospeso da 23 a 67 cm da terra sotto il piano in castagno. Da '+Math.round((x0+xa)*100)+' a '+Math.round((x0+xb)*100)+' cm dalla parete della finestra: ipotesi di cassetto con scavo decentrato su richiesta, fianco lato scaldasalviette a 20 cm dall\u2019asse dello scarico. Maniglia venduta a parte (indicativa)'};
+  bx(x0+xa,x0+xb,cy1-sp,cy1,zf+ft,D,mw,cb);
+  bx(x0+xa,x0+xa+sp,cy0,cy1-sp,zf+ft,D,mw,cb);
+  bx(x0+xb-sp,x0+xb,cy0,cy1-sp,zf+ft,D,mw,cb);
+  bx(x0+xa+sp,x0+xb-sp,cy0,cy0+sp,zf+ft,D,mw,cb);
+  bx(x0+xa+sp,x0+xb-sp,cy0+sp,cy1-sp,D-0.008,D,mw,cb);
   const dw=new THREE.Group();gr.add(dw);
-  dw.userData.info={t:'Cassetto del mobiletto',s:'Cassetto unico a tutta larghezza, bianco panna, senza maniglia: si apre infilando le dita sopra il bordo alto del frontale, smussato sotto il top. Interno accorciato per lasciare libero lo scarico del lavabo'};
-  {
-    /* sezione del frontale (profondita' dal filo, quota), estrusa lungo la parete */
-    const h=cy1-sp-luce-cy0,q=new THREE.Shape();
-    q.moveTo(0,0);q.lineTo(0.034,0);q.lineTo(0.034,h);q.lineTo(0.022,h);
-    q.quadraticCurveTo(0.018,h-0.004,0.016,h-0.010);q.lineTo(0.003,h-0.026);q.quadraticCurveTo(0,h-0.030,0,h-0.036);
-    const fg=new THREE.ExtrudeGeometry(q,{depth:xb-xa,bevelEnabled:false,curveSegments:6});
-    const m=new THREE.Mesh(fg,pan);m.rotation.y=-Math.PI/2;m.position.set(xb,cy0,zf);add(m,dw);
-    const a0=xa+sp+0.013,a1=xb-sp-0.013,b0=cy0+sp+0.010,b1=cy1-sp-0.060,v0=zf+0.034,v1=zf+0.19;
-    bx(a0,a0+0.014,b0,b1,v0,v1,pan,dw);
-    bx(a1-0.014,a1,b0,b1,v0,v1,pan,dw);
-    bx(a0+0.014,a1-0.014,b0,b0+0.012,v0,v1,pan,dw);
-    bx(a0,a1,b0,b1,v1,v1+0.014,pan,dw);
-  }
+  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza con chiusura rallentata; frontale piatto alto circa 44 cm. Lo scavo per lo scarico del lavabo sta a 20 cm dal fianco lato scaldasalviette (ipotesi su richiesta)'};
+  bx(x0+xa+0.002,x0+xb-0.002,cy0+0.002,cy1-0.004,zf,zf+ft,mw,dw);
+  /* maniglia a barra (le maniglie i.life sono vendute a parte: modello indicativo) */
+  bx(x0+(xa+xb)/2-0.10,x0+(xa+xb)/2+0.10,cy1-0.055,cy1-0.043,zf-0.022,zf-0.010,M.alu,dw);
+  [-0.09,0.09].forEach(d=>bx(x0+(xa+xb)/2+d-0.006,x0+(xa+xb)/2+d+0.006,cy1-0.055,cy1-0.043,zf-0.010,zf,M.alu,dw));
   const bs=new THREE.Group();R.add(bs);
   const RT=0.85,BB=0.702,WON=o.basin==='won',IL=o.basin==='ilife60'||o.basin==='ilife65';
   const BW=WON?0.55:IL?(o.basin==='ilife65'?0.65:0.60):0.66,BD=WON?0.43:IL?0.48:0.44;
