@@ -908,9 +908,12 @@ function buildTerra(lav){
 
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const XS=SHX+0.01,ZS=SD-0.01,wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
-  /* la parete della finestra resta senza rivestimento per intero; quella del lavabo (B) arriva al soffitto */
+  /* parete della finestra (L) a 120 come quella dei sanitari: accanto alla finestra parte dal davanzale (sotto c'è la resede col mobiletto);
+     quella del lavabo (B) arriva al soffitto */
   const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TB),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
   tiles.lav=tiles.pareti[1];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
+  tiles.pareti.push(wallPlane(ctx,'L',0,0.14,WY0,TW,M.paint,PAINT),wp('L',0.625,D,TW));
+  tp(0,0.011,TW,TW+0.01,0,0.14,LG);tp(0,0.011,TW,TW+0.01,0.625,D,LG);
   tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS,0,0.011,AG);
   tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
