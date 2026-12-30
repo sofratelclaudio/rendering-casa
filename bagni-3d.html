@@ -239,6 +239,12 @@ function applyTiles(r,i){
   if(c.lav)put([r.tiles.lav],c.lav,'Parete del lavabo, rivestita come la doccia: lastre in verticale, da terra al soffitto. ');
   put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
+  const vy=r.tiles.vanity;
+  if(vy){
+    const dark=c.doccia==='beat';
+    vy.meshes.forEach(m=>m.material=dark?vy.mats.scuro:vy.mats.nocciola);
+    vy.group.userData.info=dark?{t:vy.info0.t,s:vy.info0.s.replace('nocciola tinta unita','castagno scuro, abbinata al Bold Beat')}:vy.info0;
+  }
   const fa=r.tiles.floorAlign;
   if(fa){
     const a=c.lav?fa.lav:c.strip?fa.strip:fa.base,uv=r.tiles.pav.geometry.attributes.uv;
@@ -269,6 +275,8 @@ function castagnoMat(){return memo('castagno',()=>{
   g.putImageData(I,0,0);gb.putImageData(B,0,0);
   return std({map:toTex(c,1.2,0.6),bumpMap:toTex(b,1.2,0.6,false),bumpScale:0.0008,roughness:0.50,envMapIntensity:0.55});
 });}
+/* castagno scuro per il mobile MOON del primo piano nelle configurazioni con il Bold Beat: stessa venatura, tinta più scura */
+const castagnoScuroMat=()=>memo('castagnoScuro',()=>{const b=castagnoMat();return std({map:b.map,bumpMap:b.bumpMap,bumpScale:0.0008,color:0x7d5f4c,roughness:0.5,envMapIntensity:0.5});});
 const pannaMat=()=>memo('panna',()=>std({color:0xf2deb4,roughness:0.55,envMapIntensity:0.5}));
 
 /* ---------- geometry helpers ---------- */
@@ -1178,6 +1186,9 @@ function buildPrimo(){
   const moP=buildMoon({x0:VX,yb:0.35,len:VL,center:true,D:D,mat:nocciola,name:'nocciola tinta unita'});
   let furn=moP.rects.map(rectPoly);
   let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile MOON'}));
+  /* nelle configurazioni con il Bold Beat il mobile diventa castagno scuro (lo decide applyTiles) */
+  {const ms=[];moP.group.traverse(m=>{if(m.material===nocciola)ms.push(m);});
+   tiles.vanity={group:moP.group,meshes:ms,info0:moP.group.userData.info,mats:{nocciola,scuro:castagnoScuroMat()}};}
   tiles.strip=mirrorStrip(ctx,VC);
   /* quando dietro il lavabo c'è un rivestimento diverso (striscia o parete intera) il pavimento si sposta
      in x perché le sue fughe (ogni 60 cm in x) proseguano quelle della parete del lavabo */
