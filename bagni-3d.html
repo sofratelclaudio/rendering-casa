@@ -66,6 +66,8 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
     <button data-cfg="4">Config. 4</button>
     <button data-cfg="5">Config. 5</button>
     <button data-cfg="6">Config. 6</button>
+    <button data-cfg="7">Config. 7</button>
+    <button data-cfg="8">Config. 8</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -216,7 +218,10 @@ const CFG=[
   {doccia:'framm',pareti:'gc01',pav:'framm'},
   /* 5 e 6: come 1 e 2, con una striscia del rivestimento doccia dietro lo specchio (una fila di lastre 60 x 120 in verticale, larga 60 cm) */
   {doccia:'beat',pareti:'gc07',pav:'gc07',strip:true},
-  {doccia:'framm',pareti:'gc01',pav:'gc07',strip:true}
+  {doccia:'framm',pareti:'gc01',pav:'gc07',strip:true},
+  /* 7 e 8: come 3 e 4 (pavimento uguale alla doccia), con la stessa striscia di 5 e 6 */
+  {doccia:'beat',pareti:'gc07',pav:'beat',strip:true},
+  {doccia:'framm',pareti:'gc01',pav:'framm',strip:true}
 ];
 /* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
 /* striscia larga 60 cm (una sola fila di lastre in verticale) centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
@@ -1163,7 +1168,8 @@ function buildPrimo(){
   let twU0,twU1,twV0,twV1;
   towelRail({parent:BG,cx:1.18,w:0.50,h:1.60,y0:0.40,zc:D-0.055,towel:true});twU0=W-1.43;twU1=W-0.93;twV0=0.40;twV1=2.00;
 
-  const spots=downlights(ctx,[[0.45,0.44],[1.35,0.44],[2.25,0.44],[0.45,1.31],[1.35,1.31],[2.25,1.31]],{t:'Faretti a incasso',s:'6 faretti LED a soffitto, su due file da tre'},0.18,[1,5]);
+  /* 3 faretti in fila al centro della stanza: a W/6, W/2, 5W/6 lungo il lato lungo, a metà profondità */
+  const spots=downlights(ctx,[[W/6,D/2],[W/2,D/2],[5*W/6,D/2]],{t:'Faretti a incasso',s:'3 faretti LED a soffitto in fila, centrati sulla stanza'},0.36,[0,2]);
   const L=roomLights(ctx,[W+2.6,3.4,0.8],[1.1,0.2,0.9]);
   const vl=new THREE.SpotLight(0xfff1dc,0.9,3,1.25,1,1.2);vl.position.set(VC,2.085,D-0.05);vl.target.position.set(VC,0.88,D-0.35);R.add(vl);R.add(vl.target);
   const envRT=new THREE.WebGLCubeRenderTarget(256,{generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
@@ -1188,7 +1194,7 @@ function buildPrimo(){
   return {
     key:'primo',tiles,dxfName:'BAGNO PRIMO PIANO',name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([0,SX,0,SZ]),
-    dayI:0.18,nightI:0.28,
+    dayI:0.36,nightI:0.56,
     showerAnim:e=>{doorF.position.x=-trF*e;doorS.position.z=-trS*e;},
     doorAnim:e=>{leaf.rotation.y=-Math.PI/2*e;},
     winNames:['anta 1','anta 2'],
@@ -1431,7 +1437,7 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-/* curCfg: rivestimenti (1-6), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
+/* curCfg: rivestimenti (1-8), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
 const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
 function setTitle(){$('title').textContent=!infoOn?cur.name:cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
 function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
