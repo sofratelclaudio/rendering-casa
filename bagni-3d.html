@@ -932,12 +932,13 @@ function buildTerra(lav){
 
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const XS=SHX+0.01,ZS=SD-0.01,wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
-  /* parete della finestra (L) a 120 come quella dei sanitari: accanto alla finestra parte dal davanzale (sotto c'è la resede col mobiletto);
+  /* parete della finestra (L) a 120 come quella dei sanitari, solo dalla finestra verso il lavabo: il pezzetto di 14 cm
+     fra l'angolo e la finestra, sopra il davanzale, resta senza rivestimento;
      quella del lavabo (B) arriva al soffitto */
   const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TB),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
   tiles.lav=tiles.pareti[1];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
-  tiles.pareti.push(wallPlane(ctx,'L',0,0.14,WY0,TW,M.paint,PAINT),wp('L',0.625,D,TW));
-  tp(0,0.011,TW,TW+0.01,0,0.14,LG);tp(0,0.011,TW,TW+0.01,0.625,D,LG);
+  tiles.pareti.push(wp('L',0.625,D,TW));
+  tp(0,0.011,TW,TW+0.01,0.625,D,LG);
   tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS,0,0.011,AG);
   tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
@@ -1193,7 +1194,7 @@ function buildPrimo(){
   tiles.strip=mirrorStrip(ctx,VC);
   /* quando dietro il lavabo c'è un rivestimento diverso (striscia o parete intera) il pavimento si sposta
      in x perché le sue fughe (ogni 60 cm in x) proseguano quelle della parete del lavabo */
-  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),base:0,strip:VC-0.30,lav:W};
+  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),base:VC-0.30,strip:VC-0.30,lav:VC-0.30};
   const mr=mirrorRig([VC,1.5,0.9]);
   const mg=new THREE.Group();BG.add(mg);mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:Math.round(VL*100)+' \u00d7 87 cm, da 120 a 207 cm da terra, lampada da 60 cm, allineato al mobile'};
   bx(VX,VX+VL,1.20,2.07,D-0.024,D-0.003,M.alu,mg);
@@ -1233,6 +1234,9 @@ function buildPrimo(){
   tiles.pareti.forEach(floorAlongDoor);
   /* parete dei sanitari (da SX a W): tre lastre, quella centrale centrata sulla parete e le due laterali tagliate uguali (circa 53 cm) */
   {const side=((W-SX)-0.60)/2,uv=wA.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)-side+0.60);uv.needsUpdate=true;}
+  /* parete del lavabo (B): lastre spostate perché le fughe cadano sui bordi della striscia dietro lo specchio
+     (x = VC-0,30 + k*0,60); il pavimento le prosegue in tutte le configurazioni */
+  {const a=VC-0.30,uv=tiles.lav.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)+a-W);uv.needsUpdate=true;}
   /* fondo della resede sotto la finestra: due lastre tagliate uguali, fuga sul centro della finestra */
   {const half=(WZ1-WZ0)/2,uv=tiles.fondo.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)-half+0.60);uv.needsUpdate=true;}
   return {
