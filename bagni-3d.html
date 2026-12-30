@@ -243,7 +243,7 @@ function applyTiles(r,i){
   if(vy){
     const dark=c.doccia==='beat';
     vy.meshes.forEach(m=>m.material=dark?vy.mats.scuro:vy.mats.nocciola);
-    vy.group.userData.info=dark?{t:vy.info0.t,s:vy.info0.s.replace('nocciola tinta unita','castagno scuro, abbinata al Bold Beat')}:vy.info0;
+    vy.group.userData.info=dark?{t:vy.info0.t,s:vy.info0.s.replace('nocciola tinta unita','castagno scuro tinta unita, abbinata al Bold Beat')}:vy.info0;
   }
   const fa=r.tiles.floorAlign;
   if(fa){
@@ -275,8 +275,9 @@ function castagnoMat(){return memo('castagno',()=>{
   g.putImageData(I,0,0);gb.putImageData(B,0,0);
   return std({map:toTex(c,1.2,0.6),bumpMap:toTex(b,1.2,0.6,false),bumpScale:0.0008,roughness:0.50,envMapIntensity:0.55});
 });}
-/* castagno scuro per il mobile MOON del primo piano nelle configurazioni con il Bold Beat: stessa venatura, tinta più scura */
-const castagnoScuroMat=()=>memo('castagnoScuro',()=>{const b=castagnoMat();return std({map:b.map,bumpMap:b.bumpMap,bumpScale:0.0008,color:0x7d5f4c,roughness:0.5,envMapIntensity:0.5});});
+/* castagno scuro in tinta unita per il mobile MOON del primo piano nelle configurazioni con il Bold Beat:
+   il colore è la media della precedente versione venata (castagno tinto 0x7d5f4c), calcolata in lineare */
+const castagnoScuroMat=()=>memo('castagnoScuro',()=>std({color:0x1a0903,roughness:0.5,metalness:0,envMapIntensity:0.5}));
 const pannaMat=()=>memo('panna',()=>std({color:0xf2deb4,roughness:0.55,envMapIntensity:0.5}));
 
 /* ---------- geometry helpers ---------- */
@@ -411,19 +412,18 @@ function buildShelves(o){
   const yT=o.top,yB=yT-0.03-0.44;
   {const m=new THREE.Mesh(geo,wood);m.rotation.x=-Math.PI/2;m.position.set(x0,yT-th+bv,D);add(m,gr);}
   /* mobile Ideal Standard i.life S 60, un cassetto (T5292): 60 x 37,5 x 44 cm, bianco opaco, sospeso a contatto
-     col piano. Ipotesi: cassetto con lo scavo per lo scarico decentrato su richiesta, fianco sinistro (visto dal
-     lavabo, lato scaldasalviette) a 20 cm dall'asse dello scarico, quindi il mobile va da cx-0.40 a cx+0.20 */
-  const LS=0.60,cd=0.375,cy1=yT-th,cy0=cy1-0.44,xa=cx+0.20-LS,xb=cx+0.20,zf=D-cd,ft=0.018,sp=0.016;
+     col piano, centrato sotto il lavabo: lo scarico cade nello scavo centrale del cassetto, come da catalogo */
+  const LS=0.60,cd=0.375,cy1=yT-th,cy0=cy1-0.44,xa=cx-LS/2,xb=cx+LS/2,zf=D-cd,ft=0.018,sp=0.016;
   const mw=memo('ilifeS_bianco',()=>std({color:0xf1f0ec,roughness:0.72,envMapIntensity:0.35}));
   const cb=new THREE.Group();gr.add(cb);
-  cb.userData.info={t:'Mobile Ideal Standard i.life S 60, un cassetto (T5292)',s:'60 \u00d7 37,5 \u00d7 44 cm, bianco opaco, sospeso da 23 a 67 cm da terra sotto il piano in castagno. Da '+Math.round((x0+xa)*100)+' a '+Math.round((x0+xb)*100)+' cm dalla parete della finestra: ipotesi di cassetto con scavo decentrato su richiesta, fianco lato scaldasalviette a 20 cm dall\u2019asse dello scarico. Maniglia venduta a parte (indicativa)'};
+  cb.userData.info={t:'Mobile Ideal Standard i.life S 60, un cassetto (T5292)',s:'60 \u00d7 37,5 \u00d7 44 cm, bianco opaco, sospeso da 23 a 67 cm da terra sotto il piano in castagno. Da '+Math.round((x0+xa)*100)+' a '+Math.round((x0+xb)*100)+' cm dalla parete della finestra, centrato sotto il lavabo. Maniglia venduta a parte (indicativa)'};
   bx(x0+xa,x0+xb,cy1-sp,cy1,zf+ft,D,mw,cb);
   bx(x0+xa,x0+xa+sp,cy0,cy1-sp,zf+ft,D,mw,cb);
   bx(x0+xb-sp,x0+xb,cy0,cy1-sp,zf+ft,D,mw,cb);
   bx(x0+xa+sp,x0+xb-sp,cy0,cy0+sp,zf+ft,D,mw,cb);
   bx(x0+xa+sp,x0+xb-sp,cy0+sp,cy1-sp,D-0.008,D,mw,cb);
   const dw=new THREE.Group();gr.add(dw);
-  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza con chiusura rallentata; frontale piatto alto circa 44 cm. Lo scavo per lo scarico del lavabo sta a 20 cm dal fianco lato scaldasalviette (ipotesi su richiesta)'};
+  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza con chiusura rallentata; frontale piatto alto circa 44 cm. Lo scavo per lo scarico del lavabo \u00e8 al centro, come da catalogo'};
   bx(x0+xa+0.002,x0+xb-0.002,cy0+0.002,cy1-0.004,zf,zf+ft,mw,dw);
   /* maniglia a barra (le maniglie i.life sono vendute a parte: modello indicativo) */
   bx(x0+(xa+xb)/2-0.10,x0+(xa+xb)/2+0.10,cy1-0.055,cy1-0.043,zf-0.022,zf-0.010,M.alu,dw);
