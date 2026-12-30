@@ -1287,7 +1287,7 @@ scene.environment=pmrem.fromScene(envScene,0.04).texture;
 const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.03,80);
 const tgt=new THREE.Vector3();const sph=new THREE.Spherical();
 const rooms={};let cur=null,curKey='terra',curCfg=1,curLav=1;
-let dirty=true,tw=null,curView='ingresso',night=false,envTarget=null;
+let dirty=true,tw=null,curView='ingresso',night=true,envTarget=null;   /* all'apertura luce serale */
 function setL(o,l){o.traverse(x=>x.layers.set(l));}
 function showAll(){for(const k in cur.walls){setL(cur.walls[k].g,0);cur.walls[k].hidden=false;}}
 function applyCut(force){if(!cur)return;const p=cam.position;for(const k in cur.walls){const w=cur.walls[k],h=w.test(p);if(force||h!==w.hidden){w.hidden=h;setL(w.g,h?1:0);}}}
