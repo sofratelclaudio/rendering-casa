@@ -69,6 +69,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
     <button data-cfg="7">Config. 7</button>
     <button data-cfg="8">Config. 8</button>
     <button data-cfg="9">Config. 9</button>
+    <button data-cfg="10">Config. 10</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -100,7 +101,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · piano in castagno con mobile Ideal Standard i.life S 80 a un cassetto, lavabo i.life A da 60 o 65 a scelta, doccia 80×100 · 9 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · piano in castagno con mobile Ideal Standard i.life S 80 a un cassetto, lavabo i.life A da 60 o 65 a scelta, doccia 80×100 · 10 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -115,7 +116,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 84 V0 H267 V38 M267 138 V172 H0 V164" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M263 38 V138 M271 38 V138" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 9 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 10 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
     </div>
@@ -224,7 +225,9 @@ const CFG=[
   {doccia:'beat',pareti:'gc07',pav:'beat',strip:true},
   {doccia:'framm',pareti:'gc01',pav:'framm',strip:true},
   /* 9: come la 2 ma con GC07 al posto delle GC01, e la parete del lavabo rivestita come la doccia (lastre in verticale come le altre pareti) */
-  {doccia:'framm',pareti:'gc07',pav:'gc07',lav:'framm'}
+  {doccia:'framm',pareti:'gc07',pav:'gc07',lav:'framm'},
+  /* 10: come la 9, ma la parete della finestra senza rivestimento, con solo il battiscopa nelle stesse lastre */
+  {doccia:'framm',pareti:'gc07',pav:'gc07',lav:'framm',noWin:true}
 ];
 /* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
 /* striscia larga 60 cm (una sola fila di lastre in verticale) centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
@@ -239,6 +242,11 @@ function applyTiles(r,i){
   if(c.lav)put([r.tiles.lav],c.lav,'Parete del lavabo, rivestita come la doccia: lastre in verticale, da terra al soffitto. ');
   put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
+  const wn=r.tiles.win;
+  if(wn){
+    wn.tiles.forEach(m=>m.visible=!c.noWin);wn.base.forEach(m=>m.visible=!!c.noWin);
+    put(wn.base,c.pareti,'Battiscopa alto '+Math.round(SKH*100)+' cm ricavato dalle lastre delle pareti, sulla parete della finestra. ');
+  }
   const vy=r.tiles.vanity;
   if(vy){
     const dark=c.doccia==='beat';
@@ -831,7 +839,8 @@ function wallPlane(ctx,w,s0,s1,y0,y1,mat,info,notches){
   m.userData.info=info;ctx.walls[w].g.add(m);return m;
 }
 const TRIM={t:'Profilo di finitura',s:'Alluminio satinato sul bordo del rivestimento'};
-const tp=(x0,x1,y0,y1,z0,z1,grp)=>{bx(x0,x1,y0,y1,z0,z1,M.alu,grp,false).userData.info=TRIM;};
+const tp=(x0,x1,y0,y1,z0,z1,grp)=>{const m=bx(x0,x1,y0,y1,z0,z1,M.alu,grp,false);m.userData.info=TRIM;return m;};
+const SKH=0.10;   /* altezza del battiscopa ricavato dalle lastre delle pareti */
 /* false ceiling at 250 cm with a light cove along the mirror wall (B) and a LED strip inside */
 function ceilingWithCove(ctx,xa,xb,zb){
   const {W,D,walls}=ctx,CG=walls.C.g,BG=walls.B.g;
@@ -937,8 +946,10 @@ function buildTerra(lav){
      quella del lavabo (B) arriva al soffitto */
   const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TB),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
   tiles.lav=tiles.pareti[1];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
-  tiles.pareti.push(wp('L',0.625,D,TW));
-  tp(0,0.011,TW,TW+0.01,0.625,D,LG);
+  {const wl=wp('L',0.625,D,TW);tiles.pareti.push(wl);
+   /* parete della finestra: rivestimento a 120, oppure (configurazioni con noWin) solo battiscopa con le stesse lastre */
+   const sk=wallPlane(ctx,'L',0.625,D,0,SKH,M.paint,PAINT);sk.position.x+=0.006;
+   tiles.win={tiles:[wl,tp(0,0.011,TW,TW+0.01,0.625,D,LG)],base:[sk]};}
   tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS,0,0.011,AG);
   tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
@@ -1098,7 +1109,12 @@ function buildPrimo(){
     const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);return m;};
     tiles.fondo=face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);     /* fondo */
     face(NICHE+0.006,W-0.006,WZ0+0.006,0);face(NICHE+0.006,W+NICHE,WZ1-0.006,Math.PI);   /* fianchi */
-    tp(W-0.011,W,TW,TW+0.01,0,WZ0,RG);tp(W-0.011,W,TW,TW+0.01,WZ1,D,RG);
+    const t1=tp(W-0.011,W,TW,TW+0.01,0,WZ0,RG),t2=tp(W-0.011,W,TW,TW+0.01,WZ1,D,RG);
+    /* parete della finestra: rivestimento a 120 (pareti R e resede), oppure (configurazioni con noWin) solo battiscopa */
+    const skW=(s0,s1)=>{const m=wallPlane(ctx,'R',s0,s1,0,SKH,M.paint,PAINT);m.position.x-=0.006;return m;};
+    const skF=(w,x,z,ry)=>{const m=planeFrom(rect(w,SKH),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);return m;};
+    tiles.win={tiles:tiles.pareti.slice(3).concat([t1,t2]),
+      base:[skW(0,WZ0),skW(WZ1,D),skF(WZ1-WZ0,W+NICHE-0.012,WZ0,-Math.PI/2),skF(NICHE+0.006,W-0.006,WZ0+0.012,0),skF(NICHE+0.006,W+NICHE,WZ1-0.012,Math.PI)]};
   }
   tp(SX+0.011,W,TW,TW+0.01,0,0.011,AG);tp(SX,SX+0.011,TW,TS,0,0.011,AG);
   tp(0,0.011,TW,TS,SZ,SZ+0.011,LG);tp(0,0.011,TW,TW+0.01,SZ+0.011,DZ0-0.07,LG);
@@ -1485,7 +1501,7 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-/* curCfg: rivestimenti (1-9), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
+/* curCfg: rivestimenti (1-10), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
 const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
 function setTitle(){$('title').textContent=!infoOn?cur.name:cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
 function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
