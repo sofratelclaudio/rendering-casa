@@ -241,7 +241,7 @@ function applyTiles(r,i){
   r.tiles.strip.visible=!!c.strip;
   const fa=r.tiles.floorAlign;
   if(fa){
-    const a=c.lav?fa.lav:c.strip?fa.strip:0,uv=r.tiles.pav.geometry.attributes.uv;
+    const a=c.lav?fa.lav:c.strip?fa.strip:fa.base,uv=r.tiles.pav.geometry.attributes.uv;
     for(let k=0;k<uv.count;k++)uv.setY(k,fa.uv0[2*k+1]-a);
     uv.needsUpdate=true;
   }
@@ -991,6 +991,9 @@ function buildTerra(lav){
   const nicheCab = buildNicheCabinet({parent:LG,dep:NICHE,z0:0,z1:0.625,y0:CABY0,y1:CABY1,winIdx:2});
   const MC=MX0+MW/2;
   tiles.strip=mirrorStrip(ctx,MC);
+  /* fughe del pavimento (ogni 60 cm in x) in linea con quelle della parete dello specchio: lastre della parete
+     (fughe a x = W - k*0,60), oppure i bordi della striscia nelle configurazioni che la hanno */
+  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),base:W,strip:MC-0.30,lav:W};
   const mr=mirrorRig([MC,1.5,D-0.90]);
   const mg=new THREE.Group();BG.add(mg);
   let mirror,mirX0,mirX1,mirY0=1.15,mirY1;
@@ -1177,7 +1180,7 @@ function buildPrimo(){
   tiles.strip=mirrorStrip(ctx,VC);
   /* quando dietro il lavabo c'è un rivestimento diverso (striscia o parete intera) il pavimento si sposta
      in x perché le sue fughe (ogni 60 cm in x) proseguano quelle della parete del lavabo */
-  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),strip:VC-0.30,lav:W};
+  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),base:0,strip:VC-0.30,lav:W};
   const mr=mirrorRig([VC,1.5,0.9]);
   const mg=new THREE.Group();BG.add(mg);mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:Math.round(VL*100)+' \u00d7 87 cm, da 120 a 207 cm da terra, lampada da 60 cm, allineato al mobile'};
   bx(VX,VX+VL,1.20,2.07,D-0.024,D-0.003,M.alu,mg);
