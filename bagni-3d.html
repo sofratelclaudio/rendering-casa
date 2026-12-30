@@ -64,6 +64,8 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
     <button data-cfg="2">Config. 2</button>
     <button data-cfg="3">Config. 3</button>
     <button data-cfg="4">Config. 4</button>
+    <button data-cfg="5">Config. 5</button>
+    <button data-cfg="6">Config. 6</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -211,17 +213,26 @@ const CFG=[
   {doccia:'beat',pareti:'gc07',pav:'gc07'},
   {doccia:'framm',pareti:'gc01',pav:'gc07'},
   {doccia:'beat',pareti:'gc07',pav:'beat'},
-  {doccia:'framm',pareti:'gc01',pav:'framm'}
+  {doccia:'framm',pareti:'gc01',pav:'framm'},
+  /* 5 e 6: come 1 e 2, con una striscia del rivestimento doccia dietro lo specchio (due lastre 60 x 120 in verticale) */
+  {doccia:'beat',pareti:'gc07',pav:'gc07',strip:true},
+  {doccia:'framm',pareti:'gc01',pav:'gc07',strip:true}
 ];
 /* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
+/* striscia larga 120 cm centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
+function mirrorStrip(ctx,cx){
+  const m=wallPlane(ctx,'B',cx-0.60,cx+0.60,0,H+GH,M.paint,null);m.position.z=ctx.D-0.008;floorAlongDoor(m);m.visible=false;return m;
+}
 function floorAlongDoor(m){const uv=m.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i));}
 function applyTiles(r,i){
   const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
-  put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino a 240 cm. ');
-  put(r.tiles.pareti,c.pareti,'Pareti: fino a 240 cm dietro il lavabo, fino a 120 cm sulle altre. ');
+  put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino al soffitto. ');
+  put(r.tiles.pareti,c.pareti,'Pareti: fino al soffitto dietro il lavabo, fino a 120 cm sulle altre. ');
+  put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 120 cm da terra al soffitto: due lastre 60 \u00d7 120 affiancate in verticale. ');
+  r.tiles.strip.visible=!!c.strip;
   put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
-  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120';
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, larga 120 cm':'');
 }
 /* castagno massello: venatura procedurale lungo la tavola (1.2 x 0.6 m), con una fiammatura ad anelli allungati */
 function castagnoMat(){return memo('castagno',()=>{
@@ -827,7 +838,7 @@ function mirrorRig(pos){
 }
 
 const PAINT={t:'Pareti',s:'Pittura bianca sopra il rivestimento'};
-const TW=1.20,TS=2.40;
+const TW=1.20,TS=H,TB=H+GH;   /* 120 cm, oppure fino al soffitto (250; 260 sulla parete B, dove c\u2019\u00e8 la gola) */
 
 /* sanitari sospesi File 2.0 (The.Artceram), comuni ai due bagni: vaso FLV004 + bidet FLB001 */
 const f2Body=()=>[...fillet([0.145,0,0.33,2.8,5],0.07,0.022,false,4),ring(0.12,0.162,0,0.42,2.8),ring(0.17,0.174,0,0.48,2.8),ring(0.23,0.182,0,0.512,2.8),ring(0.30,0.185,0,0.52,2.8)];
@@ -888,11 +899,10 @@ function buildTerra(lav){
 
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const XS=SHX+0.01,ZS=SD-0.01,wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
-  /* la parete della finestra resta senza rivestimento per intero; quella del lavabo (B) arriva a 240 cm */
-  const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TS),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
-  tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS+0.01,0,0.011,AG);tp(XS-0.011,W,TS,TS+0.01,0,0.011,AG);
-  tp(0,W,TS,TS+0.01,D-0.011,D,BG);
-  tp(W-0.011,W,TS,TS+0.01,0,ZS+0.011,RG);tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
+  /* la parete della finestra resta senza rivestimento per intero; quella del lavabo (B) arriva al soffitto */
+  const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TB),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
+  tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS,0,0.011,AG);
+  tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
   /* window on wall L, lowered by 20 cm */
   const win=new THREE.Group();LG.add(win);win.userData.info={t:'Finestra',s:'Larghezza 48 cm come da pianta; davanzale a 90 cm e altezza 100 cm. Anta a battente apribile verso l\u2019interno, cerniera sul montante lato WC'};
@@ -961,6 +971,7 @@ function buildTerra(lav){
   const CABY0=0.04,CABY1=WY0-0.01;
   const nicheCab = buildNicheCabinet({parent:LG,dep:NICHE,z0:0,z1:0.625,y0:CABY0,y1:CABY1,winIdx:2});
   const MC=MX0+MW/2;
+  tiles.strip=mirrorStrip(ctx,MC);
   const mr=mirrorRig([MC,1.5,D-0.90]);
   const mg=new THREE.Group();BG.add(mg);
   let mirror,mirX0,mirX1,mirY0=1.15,mirY1;
@@ -1044,17 +1055,16 @@ function buildPrimo(){
 
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
-  /* la parete del lavabo (B) arriva a 240 cm, le altre a 120, compresa quella della finestra (R) con la sua resede */
-  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TS),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
+  /* la parete del lavabo (B) arriva al soffitto, le altre a 120, compresa quella della finestra (R) con la sua resede */
+  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TB),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
   {
     const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);};
     face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);                 /* fondo */
     face(NICHE+0.006,W-0.006,WZ0+0.006,0);face(NICHE+0.006,W+NICHE,WZ1-0.006,Math.PI);   /* fianchi */
     tp(W-0.011,W,TW,TW+0.01,0,WZ0,RG);tp(W-0.011,W,TW,TW+0.01,WZ1,D,RG);
   }
-  tp(SX+0.011,W,TW,TW+0.01,0,0.011,AG);tp(SX,SX+0.011,TW,TS+0.01,0,0.011,AG);tp(0,SX+0.011,TS,TS+0.01,0,0.011,AG);
-  tp(0,0.011,TS,TS+0.01,0,SZ+0.011,LG);tp(0,0.011,TW,TS,SZ,SZ+0.011,LG);tp(0,0.011,TW,TW+0.01,SZ+0.011,DZ0-0.07,LG);
-  tp(0,W,TS,TS+0.01,D-0.011,D,BG);
+  tp(SX+0.011,W,TW,TW+0.01,0,0.011,AG);tp(SX,SX+0.011,TW,TS,0,0.011,AG);
+  tp(0,0.011,TW,TS,SZ,SZ+0.011,LG);tp(0,0.011,TW,TW+0.01,SZ+0.011,DZ0-0.07,LG);
 
   /* window on wall R, lowered by 20 cm */
   const win=new THREE.Group();RG.add(win);win.userData.info={t:'Finestra a due ante',s:'Larghezza circa 100 cm, letta dalla pianta; davanzale a 90 cm e altezza 110 cm. Due ante indipendenti a battente, apribili separatamente verso l\u2019interno'};
@@ -1141,6 +1151,7 @@ function buildPrimo(){
   const moP=buildMoon({x0:VX,yb:0.35,len:VL,center:true,D:D,mat:nocciola,name:'nocciola tinta unita'});
   let furn=moP.rects.map(rectPoly);
   let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile MOON'}));
+  tiles.strip=mirrorStrip(ctx,VC);
   const mr=mirrorRig([VC,1.5,0.9]);
   const mg=new THREE.Group();BG.add(mg);mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:Math.round(VL*100)+' \u00d7 87 cm, da 120 a 207 cm da terra, lampada da 60 cm, allineato al mobile'};
   bx(VX,VX+VL,1.20,2.07,D-0.024,D-0.003,M.alu,mg);
@@ -1420,7 +1431,7 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-/* curCfg: rivestimenti (1-4), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
+/* curCfg: rivestimenti (1-6), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
 const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
 function setTitle(){$('title').textContent=!infoOn?cur.name:cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
 function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
