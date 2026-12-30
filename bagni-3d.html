@@ -68,6 +68,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
     <button data-cfg="6">Config. 6</button>
     <button data-cfg="7">Config. 7</button>
     <button data-cfg="8">Config. 8</button>
+    <button data-cfg="9">Config. 9</button>
     <button id="bDxf">Scarica DXF</button>
     <button id="bPlanQuota">Pianta con quota</button>
   </div>
@@ -221,7 +222,9 @@ const CFG=[
   {doccia:'framm',pareti:'gc01',pav:'gc07',strip:true},
   /* 7 e 8: come 3 e 4 (pavimento uguale alla doccia), con la stessa striscia di 5 e 6 */
   {doccia:'beat',pareti:'gc07',pav:'beat',strip:true},
-  {doccia:'framm',pareti:'gc01',pav:'framm',strip:true}
+  {doccia:'framm',pareti:'gc01',pav:'framm',strip:true},
+  /* 9: come la 2 ma con GC07 al posto delle GC01, e la parete del lavabo rivestita come la doccia (lastre in verticale come le altre pareti) */
+  {doccia:'framm',pareti:'gc07',pav:'gc07',lav:'framm'}
 ];
 /* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
 /* striscia larga 60 cm (una sola fila di lastre in verticale) centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
@@ -233,11 +236,12 @@ function applyTiles(r,i){
   const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
   put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino al soffitto. ');
   put(r.tiles.pareti,c.pareti,'Pareti: lastre con il lato lungo in verticale, fino al soffitto dietro il lavabo, fino a 120 cm sulle altre. ');
+  if(c.lav)put([r.tiles.lav],c.lav,'Parete del lavabo, rivestita come la doccia: lastre in verticale, da terra al soffitto. ');
   put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
   put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
-  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 in verticale - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 in verticale'+(c.lav?' - Parete lavabo: '+TILES[c.lav].n+' 60x120 in verticale':'')+' - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
 }
 /* castagno massello: venatura procedurale lungo la tavola (1.2 x 0.6 m), con una fiammatura ad anelli allungati */
 function castagnoMat(){return memo('castagno',()=>{
@@ -906,6 +910,7 @@ function buildTerra(lav){
   const XS=SHX+0.01,ZS=SD-0.01,wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
   /* la parete della finestra resta senza rivestimento per intero; quella del lavabo (B) arriva al soffitto */
   const tiles={pav:fl,pareti:[wp('A',0,XS,TW),wp('B',0,W,TB),wp('R',ZS,1.0,TW),wp('R',1.86+dB,D,TW)],doccia:[wp('A',XS,W,TS),wp('R',0,ZS,TS)]};
+  tiles.lav=tiles.pareti[1];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
   tp(0,XS-0.011,TW,TW+0.01,0,0.011,AG);tp(XS-0.011,XS,TW,TS,0,0.011,AG);
   tp(W-0.011,W,TW,TS,ZS,ZS+0.011,RG);tp(W-0.011,W,TW,TW+0.01,1.93+dB,D,RG);
 
@@ -1065,6 +1070,7 @@ function buildPrimo(){
   /* la parete del lavabo (B) arriva al soffitto, le altre a 120, compresa quella della finestra (R) con la sua resede */
   const wA=wp('A',SX,W,TW);
   const tiles={pav:fl,pareti:[wA,wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TB),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
+  tiles.lav=tiles.pareti[2];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
   {
     const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);};
     face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);                 /* fondo */
@@ -1444,7 +1450,7 @@ window.addEventListener('resize',()=>{
 });
 
 /* ---------- home page and room switching ---------- */
-/* curCfg: rivestimenti (1-8), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
+/* curCfg: rivestimenti (1-9), cambiano solo i materiali; curLav: lavabo del piano terra (1 o 2), è un modello a parte */
 const fileTag=()=>(curKey==='terra'?'piano_terra_lavabo'+['60','65'][curLav-1]:'primo_piano')+'_config'+curCfg;
 function setTitle(){$('title').textContent=!infoOn?cur.name:cur.title+' \u2014 config. '+curCfg+(curKey==='terra'?', lavabo '+['60','65'][curLav-1]:'');}
 function setCfg(i){curCfg=i;applyTiles(cur,i);setTitle();labels();hideInfo();updateShadows();capture();dirty=true;}
