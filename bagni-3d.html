@@ -100,7 +100,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 0 H232 V102 M232 182 V192 H0 V62 M0 14 V0" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M-4 14 V62 M4 14 V62" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · piano in castagno con mobile Ideal Standard i.life S 60 a un cassetto, lavabo i.life A da 60 o 65 a scelta, doccia 80×100 · 9 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno piano terra</b><span class="d">232 × 192 cm al filo finito · sanitari sospesi File 2.0 · piano in castagno con mobile Ideal Standard i.life S 80 a un cassetto, lavabo i.life A da 60 o 65 a scelta, doccia 80×100 · 9 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
       <button class="card" data-room="primo">
@@ -367,7 +367,7 @@ function buildMoon(o){
 }
 
 /* ---------- piano terra: piano in castagno massello con bordo naturale, spesso 3 cm, e sotto,
-   a contatto, il mobile Ideal Standard i.life S 60 a un cassetto; la testata del piano segue il fianco del lavabo ---------- */
+   a contatto, il mobile Ideal Standard i.life S 80 a un cassetto; la testata del piano segue il fianco del lavabo ---------- */
 function buildShelves(o){
   const D=o.D,x0=o.x0,wood=castagnoMat(),dep=0.40,th=0.03,cx=o.cx,FR=0.06;
   /* la testata lato porta segue il fianco del lavabo: dritta e parallela a 8 cm dal bordo della vasca,
@@ -411,19 +411,20 @@ function buildShelves(o){
   const geo=new THREE.ExtrudeGeometry(new THREE.Shape(edge),{UVGenerator:uvG,depth:th-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelOffset:-bv,bevelSegments:3});
   const yT=o.top,yB=yT-0.03-0.44;
   {const m=new THREE.Mesh(geo,wood);m.rotation.x=-Math.PI/2;m.position.set(x0,yT-th+bv,D);add(m,gr);}
-  /* mobile Ideal Standard i.life S 60, un cassetto (T5292): 60 x 37,5 x 44 cm, bianco opaco, sospeso a contatto
-     col piano, centrato sotto il lavabo: lo scarico cade nello scavo centrale del cassetto, come da catalogo */
-  const LS=0.60,cd=0.375,cy1=yT-th,cy0=cy1-0.44,xa=cx-LS/2,xb=cx+LS/2,zf=D-cd,ft=0.018,sp=0.016;
+  /* mobile Ideal Standard i.life S 80, un cassetto (T5294): 80 x 37,5 x 44 cm, bianco opaco, sospeso a contatto
+     col piano. Fianco lato scaldasalviette fermo dove finiva il 60 centrato (cx+0.30), il mobile si allarga verso
+     la finestra: lo scarico resta 10 cm fuori dal centro del cassetto (scavo da verificare o su richiesta) */
+  const LS=0.80,cd=0.375,cy1=yT-th,cy0=cy1-0.44,xb=cx+0.30,xa=xb-LS,zf=D-cd,ft=0.018,sp=0.016;
   const mw=memo('ilifeS_bianco',()=>std({color:0xf1f0ec,roughness:0.72,envMapIntensity:0.35}));
   const cb=new THREE.Group();gr.add(cb);
-  cb.userData.info={t:'Mobile Ideal Standard i.life S 60, un cassetto (T5292)',s:'60 \u00d7 37,5 \u00d7 44 cm, bianco opaco, sospeso da 23 a 67 cm da terra sotto il piano in castagno. Da '+Math.round((x0+xa)*100)+' a '+Math.round((x0+xb)*100)+' cm dalla parete della finestra, centrato sotto il lavabo. Maniglia venduta a parte (indicativa)'};
+  cb.userData.info={t:'Mobile Ideal Standard i.life S 80, un cassetto (T5294)',s:'Linea i.life S, mobile sospeso per lavabo, larghezza 80 cm, profondit\u00e0 37,5 cm, altezza 44 cm, un cassetto a tutta larghezza con chiusura rallentata, bianco opaco (altre finiture a catalogo). Qui sotto il piano in castagno, da 23 a 67 cm da terra, da '+Math.round((x0+xa)*100)+' a '+Math.round((x0+xb)*100)+' cm dalla parete della finestra: fianco lato scaldasalviette allineato a quello della vasca da 60. Lo scarico cade 10 cm fuori dal centro del cassetto, dove il modello standard ha lo scavo: da verificare col rivenditore o da chiedere su richiesta. Maniglia venduta a parte (qui indicativa)'};
   bx(x0+xa,x0+xb,cy1-sp,cy1,zf+ft,D,mw,cb);
   bx(x0+xa,x0+xa+sp,cy0,cy1-sp,zf+ft,D,mw,cb);
   bx(x0+xb-sp,x0+xb,cy0,cy1-sp,zf+ft,D,mw,cb);
   bx(x0+xa+sp,x0+xb-sp,cy0,cy0+sp,zf+ft,D,mw,cb);
   bx(x0+xa+sp,x0+xb-sp,cy0+sp,cy1-sp,D-0.008,D,mw,cb);
   const dw=new THREE.Group();gr.add(dw);
-  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza con chiusura rallentata; frontale piatto alto circa 44 cm. Lo scavo per lo scarico del lavabo \u00e8 al centro, come da catalogo'};
+  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza (80 cm) con chiusura rallentata; frontale piatto alto circa 44 cm. Lo scarico del lavabo cade 10 cm fuori dal centro: scavo da verificare o su richiesta'};
   bx(x0+xa+0.002,x0+xb-0.002,cy0+0.002,cy1-0.004,zf,zf+ft,mw,dw);
   /* maniglia a barra (le maniglie i.life sono vendute a parte: modello indicativo) */
   bx(x0+(xa+xb)/2-0.10,x0+(xa+xb)/2+0.10,cy1-0.055,cy1-0.043,zf-0.022,zf-0.010,M.alu,dw);
