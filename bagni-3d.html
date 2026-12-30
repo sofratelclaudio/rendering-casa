@@ -115,7 +115,7 @@ body.idle .tag,body.idle #bHome,body.idle #bIndex,body.idle #bInfo,body.idle .ba
           <path d="M0 84 V0 H267 V38 M267 138 V172 H0 V164" fill="none" stroke="#4a443d" stroke-width="3.2"/>
           <path d="M263 38 V138 M271 38 V138" stroke="#8fb0c4" stroke-width="1.6"/>
         </svg>
-        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile MOON 041 da 80 · 9 configurazioni di rivestimenti</span></span>
+        <span><b>Bagno primo piano</b><span class="d">267 × 172 cm al filo finito · sanitari sospesi File 2.0 · doccia 100×80, mobile Ideal Standard i.life S 60 a un cassetto con lavabo i.life S · 9 configurazioni di rivestimenti</span></span>
         <span class="go">Apri il bagno</span>
       </button>
     </div>
@@ -334,6 +334,35 @@ function gintonicWall(parent,x,y,z,rotY){
 }
 
 /* ---------- Mobilduenne MOON 041: 2-drawer base 100 x 44 x 48.6, ceramic console with basin on the left and shelf ---------- */
+/* ---------- primo piano: mobile Ideal Standard i.life S 60 a un cassetto (T5292, 60 x 37,5 x 44) con il suo
+   lavabo i.life S 60 (T459001) appoggiato sopra: il lavabo fa da top, la vasca scende nel cassetto sagomato.
+   Lavabo: sagoma ricostruita, misure indicative (60 x 38, bordo 1,5 cm) ---------- */
+function buildIlifeS(o){
+  const D=o.D,cx=o.cx,LS=0.60,hf=LS/2,cd=0.375,y1=o.rim,y0=y1-0.015,cy1=y0,cy0=cy1-0.44,xa=cx-hf,xb=cx+hf,zf=D-cd,ft=0.018,sp=0.016;
+  const mw=memo('ilifeS_bianco',()=>std({color:0xf1f0ec,roughness:0.72,envMapIntensity:0.35}));
+  const van=new THREE.Group();R.add(van);
+  van.userData.info={t:'Mobile Ideal Standard i.life S 60, un cassetto (T5292)',s:'60 \u00d7 37,5 \u00d7 44 cm, bianco opaco, sospeso da '+Math.round(cy0*100)+' a '+Math.round(cy1*100)+' cm da terra, cassetto unico con chiusura rallentata. Maniglia venduta a parte (indicativa)'};
+  /* scocca senza top: sopra c'e' il lavabo */
+  bx(xa,xa+sp,cy0,cy1,zf+ft,D,mw,van);bx(xb-sp,xb,cy0,cy1,zf+ft,D,mw,van);
+  bx(xa+sp,xb-sp,cy0,cy0+sp,zf+ft,D,mw,van);bx(xa+sp,xb-sp,cy0+sp,cy1,D-0.008,D,mw,van);
+  const dw=new THREE.Group();van.add(dw);
+  dw.userData.info={t:'Cassetto del mobile i.life S',s:'Cassetto unico a tutta larghezza, frontale piatto, sagomato dietro per la vasca e lo scarico del lavabo'};
+  bx(xa+0.002,xb-0.002,cy0+0.002,cy1-0.003,zf,zf+ft,mw,dw);
+  bx(cx-0.10,cx+0.10,cy1-0.055,cy1-0.043,zf-0.022,zf-0.010,M.alu,dw);
+  [-0.09,0.09].forEach(d=>bx(cx+d-0.006,cx+d+0.006,cy1-0.055,cy1-0.043,zf-0.010,zf,M.alu,dw));
+  /* lavabo: bordo sottile, vasca rettangolare raccordata, piano posteriore per il miscelatore */
+  const cg=new THREE.Group();cg.rotation.y=Math.PI;cg.position.set(cx,0,D);van.add(cg);
+  const bs=new THREE.Group();cg.add(bs);
+  bs.userData.info={t:'Lavabo Ideal Standard i.life S 60 (T459001)',s:'Lavabo per mobile, 60 \u00d7 38 cm circa, ceramica bianca, monoforo con troppopieno, bordo a '+Math.round(y1*100)+' cm da terra. Forma indicativa'};
+  const rs=[ringC(y0,0,hf-0.003,0.003,0.377,16),ringC(y0+0.002,0,hf,0,0.38,16),ringC(y1-0.004,0,hf,0,0.38,16),ringC(y1-0.0012,0,hf-0.0012,0.0012,0.3788,16),ringC(y1,0,hf-0.004,0.004,0.376,16),
+    ringC(y1,0,0.255,0.085,0.352,7),ringC(y1-0.003,0,0.248,0.092,0.345,7),ringC(y1-0.012,0,0.243,0.097,0.34,7),
+    ringC(y1-0.05,0,0.236,0.103,0.333,6.5),ringC(y1-0.09,0,0.222,0.113,0.322,6),ringC(y1-0.112,0,0.2,0.128,0.308,5),ringC(y1-0.122,0,0.16,0.15,0.286,4)];
+  add(new THREE.Mesh(loft(rs,[0,y0,0.19],[0,y1-0.125,0.218]),M.ceramic),bs);
+  cy(0.018,0.003,0,y1-0.1235,0.218,'y',M.chrome,cg,32);
+  gintonic(cg,0,y1,0.045,'lav');
+  return {group:van,y0:cy0,y1:y1,rects:[[xa,xb,D-0.38,D]]};
+}
+
 function buildMoon(o){
   const D=o.D,x0=o.x0,yb=o.yb,len=o.len||1.0,hf=len/2,cx=x0+hf,b=o.center?0:-(hf-0.32);
   const van=new THREE.Group();R.add(van);
@@ -1174,10 +1203,10 @@ function buildPrimo(){
 
   /* MOON 041 nocciola tinta unita, mirror and 60 cm lamp */
   const VL=0.80,VX=W-0.20-VL-0.05,VC=VX+VL/2;
-  const nocciola=memo('nocciolaTU',()=>std({color:0xc59c6e,roughness:0.5,metalness:0,envMapIntensity:0.5}));
-  const moP=buildMoon({x0:VX,yb:0.35,len:VL,center:true,D:D,mat:nocciola,name:'nocciola tinta unita'});
+  /* mobile i.life S 60 a un cassetto con lavabo i.life S, centrato sotto lo specchio da 80 */
+  const moP=buildIlifeS({cx:VC,D:D,rim:0.85});
   let furn=moP.rects.map(rectPoly);
-  let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile MOON'}));
+  let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile i.life S 60'}));
   tiles.strip=mirrorStrip(ctx,VC);
   /* quando dietro il lavabo c'è un rivestimento diverso (striscia o parete intera) il pavimento si sposta
      in x perché le sue fughe (ogni 60 cm in x) proseguano quelle della parete del lavabo */
