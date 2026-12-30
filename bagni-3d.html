@@ -1081,8 +1081,8 @@ function buildPrimo(){
   const tiles={pav:fl,pareti:[wA,wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TB),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
   tiles.lav=tiles.pareti[2];   /* parete del lavabo: in alcune configurazioni ha un rivestimento suo */
   {
-    const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);};
-    face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);                 /* fondo */
+    const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);return m;};
+    tiles.fondo=face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);     /* fondo */
     face(NICHE+0.006,W-0.006,WZ0+0.006,0);face(NICHE+0.006,W+NICHE,WZ1-0.006,Math.PI);   /* fianchi */
     tp(W-0.011,W,TW,TW+0.01,0,WZ0,RG);tp(W-0.011,W,TW,TW+0.01,WZ1,D,RG);
   }
@@ -1216,6 +1216,8 @@ function buildPrimo(){
   tiles.pareti.forEach(floorAlongDoor);
   /* parete dei sanitari (da SX a W): tre lastre, quella centrale centrata sulla parete e le due laterali tagliate uguali (circa 53 cm) */
   {const side=((W-SX)-0.60)/2,uv=wA.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)-side+0.60);uv.needsUpdate=true;}
+  /* fondo della resede sotto la finestra: due lastre tagliate uguali, fuga sul centro della finestra */
+  {const half=(WZ1-WZ0)/2,uv=tiles.fondo.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)-half+0.60);uv.needsUpdate=true;}
   return {
     key:'primo',tiles,dxfName:'BAGNO PRIMO PIANO',name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([0,SX,0,SZ]),
