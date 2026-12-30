@@ -239,6 +239,12 @@ function applyTiles(r,i){
   if(c.lav)put([r.tiles.lav],c.lav,'Parete del lavabo, rivestita come la doccia: lastre in verticale, da terra al soffitto. ');
   put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
+  const fa=r.tiles.floorAlign;
+  if(fa){
+    const a=c.lav?fa.lav:c.strip?fa.strip:0,uv=r.tiles.pav.geometry.attributes.uv;
+    for(let k=0;k<uv.count;k++)uv.setY(k,fa.uv0[2*k+1]-a);
+    uv.needsUpdate=true;
+  }
   put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
   r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 in verticale'+(c.lav?' - Parete lavabo: '+TILES[c.lav].n+' 60x120 in verticale':'')+' - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
@@ -1169,6 +1175,9 @@ function buildPrimo(){
   let furn=moP.rects.map(rectPoly);
   let dxfFurn=furn.map(p=>({poly:p,y0:moP.y0,y1:moP.y1,label:'Mobile MOON'}));
   tiles.strip=mirrorStrip(ctx,VC);
+  /* quando dietro il lavabo c'è un rivestimento diverso (striscia o parete intera) il pavimento si sposta
+     in x perché le sue fughe (ogni 60 cm in x) proseguano quelle della parete del lavabo */
+  tiles.floorAlign={uv0:Float32Array.from(fl.geometry.attributes.uv.array),strip:VC-0.30,lav:W};
   const mr=mirrorRig([VC,1.5,0.9]);
   const mg=new THREE.Group();BG.add(mg);mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:Math.round(VL*100)+' \u00d7 87 cm, da 120 a 207 cm da terra, lampada da 60 cm, allineato al mobile'};
   bx(VX,VX+VL,1.20,2.07,D-0.024,D-0.003,M.alu,mg);
