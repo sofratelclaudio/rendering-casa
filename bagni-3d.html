@@ -232,12 +232,12 @@ function floorAlongDoor(m){const uv=m.geometry.attributes.uv;for(let i=0;i<uv.co
 function applyTiles(r,i){
   const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
   put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino al soffitto. ');
-  put(r.tiles.pareti,c.pareti,'Pareti: fino al soffitto dietro il lavabo, fino a 120 cm sulle altre. ');
+  put(r.tiles.pareti,c.pareti,'Pareti: lastre con il lato lungo in verticale, fino al soffitto dietro il lavabo, fino a 120 cm sulle altre. ');
   put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
   put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
-  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 in verticale - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
 }
 /* castagno massello: venatura procedurale lungo la tavola (1.2 x 0.6 m), con una fiammatura ad anelli allungati */
 function castagnoMat(){return memo('castagno',()=>{
@@ -1018,6 +1018,8 @@ function buildTerra(lav){
       {wall:'B',layer:'ARREDO',label:'Scaldasalviette',u0:W-2.05,u1:W-1.53,v0:0.56,v1:1.98}
     ].concat(nicheCab?[{wall:'L',layer:'ARREDO',label:'Mobiletto resede',u0:D-0.625,u1:D,v0:CABY0,v1:CABY1}]:[])
   };
+  /* lastre delle pareti (non della doccia) con il lato lungo in verticale: 60 di larghezza, 120 di altezza */
+  tiles.pareti.forEach(floorAlongDoor);
   return {
     key:'terra',tiles,dxfName:'BAGNO PIANO TERRA, LAVABO '+['60','65'][lav-1],name:'Bagno piano terra',title:'Bagno piano terra, 232 \u00d7 192 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([SHX,W,0,SD]),
@@ -1191,6 +1193,8 @@ function buildPrimo(){
       {wall:'B',layer:'ARREDO',label:'Scaldasalviette',u0:twU0,u1:twU1,v0:twV0,v1:twV1}
     ]
   };
+  /* lastre delle pareti (non della doccia) con il lato lungo in verticale: 60 di larghezza, 120 di altezza */
+  tiles.pareti.forEach(floorAlongDoor);
   return {
     key:'primo',tiles,dxfName:'BAGNO PRIMO PIANO',name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([0,SX,0,SZ]),
