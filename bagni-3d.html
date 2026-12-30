@@ -1063,7 +1063,8 @@ function buildPrimo(){
   /* rivestimenti: materiali e descrizioni li assegna applyTiles in base alla configurazione */
   const wp=(w,s0,s1,y1)=>wallPlane(ctx,w,s0,s1,0,y1,M.paint,PAINT);
   /* la parete del lavabo (B) arriva al soffitto, le altre a 120, compresa quella della finestra (R) con la sua resede */
-  const tiles={pav:fl,pareti:[wp('A',SX,W,TW),wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TB),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
+  const wA=wp('A',SX,W,TW);
+  const tiles={pav:fl,pareti:[wA,wp('L',SZ,DZ0-0.07,TW),wp('B',0,W,TB),wp('R',0,WZ0,TW),wp('R',WZ1,D,TW)],doccia:[wp('A',0,SX,TS),wp('L',0,SZ,TS)]};
   {
     const hN=WY0-0.005,face=(w,x,z,ry)=>{const m=planeFrom(rect(w,hN),null,M.paint);m.rotation.y=ry;m.position.set(x,0,z);RG.add(m);tiles.pareti.push(m);};
     face(WZ1-WZ0,W+NICHE-0.006,WZ0,-Math.PI/2);                 /* fondo */
@@ -1195,6 +1196,8 @@ function buildPrimo(){
   };
   /* lastre delle pareti (non della doccia) con il lato lungo in verticale: 60 di larghezza, 120 di altezza */
   tiles.pareti.forEach(floorAlongDoor);
+  /* parete dei sanitari (da SX a W): tre lastre, quella centrale centrata sulla parete e le due laterali tagliate uguali (circa 53 cm) */
+  {const side=((W-SX)-0.60)/2,uv=wA.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)-side+0.60);uv.needsUpdate=true;}
   return {
     key:'primo',tiles,dxfName:'BAGNO PRIMO PIANO',name:'Bagno primo piano',title:'Bagno primo piano, 267 \u00d7 172 cm',W,D,R,walls,spots,vl,hemi:L.hemi,sun:L.sun,mirror,mirCam:mr.cam,envCam,envRT,dxf,
     furn:furn,shower:rectPoly([0,SX,0,SZ]),
