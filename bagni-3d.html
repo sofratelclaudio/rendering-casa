@@ -361,18 +361,20 @@ function buildMoon(o){
    a contatto, un mobiletto sospeso bianco panna a un cassetto; il piano prosegue oltre, sagomato
    da 115 cm sul lato muro a 85 cm sul lato interno ---------- */
 function buildShelves(o){
-  const D=o.D,x0=o.x0,wood=castagnoMat(),pan=pannaMat(),dep=0.40,th=0.03,cx=o.cx,LW=1.15,LF=0.85,CAB=0.90,FR=0.15;
+  const D=o.D,x0=o.x0,wood=castagnoMat(),pan=pannaMat(),dep=0.40,th=0.03,cx=o.cx,CAB=0.90,FR=0.06;
+  /* la testata lato porta segue il fianco del lavabo: dritta e parallela a 8 cm dal bordo della vasca
+     (almeno 4 cm oltre il mobiletto, che finisce a 1,05), con l'angolo frontale arrotondato come la vasca */
+  const BWs=o.basin==='ilife65'?0.65:o.basin==='ilife60'?0.60:0.66,LW=Math.max(cx+BWs/2+0.08,1.09);
   const gr=new THREE.Group();R.add(gr);
-  gr.userData.info={t:'Piano in castagno massello',s:'Tavola con bordo naturale irregolare, spessore 3 cm, profonda circa 40 cm e lunga 115 cm sul lato muro, a 70 cm da terra. Verso la porta prosegue oltre il mobiletto, con angolo arrotondato. Venatura e bordo indicativi: dipendono dalla tavola scelta'};
+  gr.userData.info={t:'Piano in castagno massello',s:'Tavola con bordo naturale irregolare, spessore 3 cm, profonda circa 40 cm e lunga '+Math.round(LW*100)+' cm, a 70 cm da terra. Verso la porta la testata segue il fianco del lavabo, a circa 8 cm dalla vasca, con l\u2019angolo frontale arrotondato. Venatura e bordo indicativi: dipendono dalla tavola scelta'};
   /* profilo in pianta: u lungo la parete a partire dalla finestra, v profondita' dal muro.
-     angolo frontale lato porta arrotondato (raggio FR + raccordo curvo) in modo che resti
-     entro 50 cm dal centro del lavabo preso sulla parete (cx, D), non nel bacino */
+     testata lato porta dritta, parallela al fianco del lavabo, con l'angolo frontale arrotondato (raggio FR) */
   const prof=()=>{
     const p=new THREE.Shape();
     p.moveTo(0,0);
-    p.lineTo(LW-FR,0);
-    p.quadraticCurveTo(LW,0,LW,FR);
-    p.bezierCurveTo(LW,FR+0.08,LW-0.08,dep,LF,dep);
+    p.lineTo(LW,0);
+    p.lineTo(LW,dep-FR);
+    p.quadraticCurveTo(LW,dep,LW-FR,dep);
     p.lineTo(0,dep);
     return p;
   };
@@ -382,7 +384,7 @@ function buildShelves(o){
     const src=prof().getSpacedPoints(400).filter(p=>p.y>0.0005),L=[];
     let q=0;
     for(let i=0;i<src.length;i++){if(i)q+=src[i].distanceTo(src[i-1]);if(i%3===0||i===src.length-1)L.push({p:src[i],q});}
-    const out=[new THREE.Vector2(0,0),new THREE.Vector2(LW-FR,0)];
+    const out=[new THREE.Vector2(0,0),new THREE.Vector2(LW,0)];
     L.forEach((e,i)=>{
       if(i&&e.p.x<0.0005)return;
       const a=L[Math.max(0,i-1)].p,b=L[Math.min(L.length-1,i+1)].p,t=Math.hypot(b.x-a.x,b.y-a.y)||1;
@@ -998,9 +1000,10 @@ function buildTerra(lav){
   const mr=mirrorRig([MC,1.5,D-0.90]);
   const mg=new THREE.Group();BG.add(mg);
   let mirror,mirX0,mirX1,mirY0=1.15,mirY1;
-  mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:'80 \u00d7 90 cm con sommit\u00e0 curva R40, da 115 a 205 cm da terra, allineato al lavabo'};
+  mg.userData.info={t:'Specchio con profilo in alluminio e lampada LED',s:'80 \u00d7 90 cm con sommit\u00e0 curva R40, da 115 a 205 cm da terra, allineato al lavabo. Lampada piccola da 30 cm (indicativa)'};
   mirror=archMirror(mg,{cx:MC,y0:1.15,w:0.80,h:0.90,r:0.40,z0:D-0.024,env:mr.rt.texture});
-  bx(MC-0.30,MC+0.30,2.085,2.110,D-0.095,D-0.003,M.alu,mg);bx(MC-0.29,MC+0.29,2.081,2.086,D-0.085,D-0.01,M.lampE,mg,false);
+  /* lampada piccola: 30 cm, sporgenza 7 cm */
+  bx(MC-0.15,MC+0.15,2.085,2.105,D-0.07,D-0.003,M.alu,mg);bx(MC-0.14,MC+0.14,2.081,2.086,D-0.062,D-0.01,M.lampE,mg,false);
   mirX0=MC-0.40;mirX1=MC+0.40;mirY1=2.05;
 
   /* tubular towel warmer 52 x 142, from 56 to 198 cm (re-read from the elevation) */
