@@ -214,25 +214,25 @@ const CFG=[
   {doccia:'framm',pareti:'gc01',pav:'gc07'},
   {doccia:'beat',pareti:'gc07',pav:'beat'},
   {doccia:'framm',pareti:'gc01',pav:'framm'},
-  /* 5 e 6: come 1 e 2, con una striscia del rivestimento doccia dietro lo specchio (due lastre 60 x 120 in verticale) */
+  /* 5 e 6: come 1 e 2, con una striscia del rivestimento doccia dietro lo specchio (una fila di lastre 60 x 120 in verticale, larga 60 cm) */
   {doccia:'beat',pareti:'gc07',pav:'gc07',strip:true},
   {doccia:'framm',pareti:'gc01',pav:'gc07',strip:true}
 ];
 /* pavimento: si scambiano le uv, così il lato da 120 corre lungo z, parallelo alla porta (in entrambi i bagni sta su una parete laterale) */
-/* striscia larga 120 cm centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
+/* striscia larga 60 cm (una sola fila di lastre in verticale) centrata su cx, sulla parete B da terra al soffitto (gola compresa) */
 function mirrorStrip(ctx,cx){
-  const m=wallPlane(ctx,'B',cx-0.60,cx+0.60,0,H+GH,M.paint,null);m.position.z=ctx.D-0.008;floorAlongDoor(m);m.visible=false;return m;
+  const m=wallPlane(ctx,'B',cx-0.30,cx+0.30,0,H+GH,M.paint,null);m.position.z=ctx.D-0.008;floorAlongDoor(m);m.visible=false;return m;
 }
 function floorAlongDoor(m){const uv=m.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i));}
 function applyTiles(r,i){
   const c=CFG[i-1],put=(ms,k,s)=>ms.forEach(m=>{m.material=tileMat(k);m.userData.info={t:TILES[k].n,s:s+TILES[k].f};});
   put(r.tiles.doccia,c.doccia,'Rivestimento doccia fino al soffitto. ');
   put(r.tiles.pareti,c.pareti,'Pareti: fino al soffitto dietro il lavabo, fino a 120 cm sulle altre. ');
-  put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 120 cm da terra al soffitto: due lastre 60 \u00d7 120 affiancate in verticale. ');
+  put([r.tiles.strip],c.doccia,'Striscia dietro lo specchio, larga 60 cm da terra al soffitto: una sola fila di lastre 60 \u00d7 120 in verticale. ');
   r.tiles.strip.visible=!!c.strip;
   put([r.tiles.pav],c.pav,'Pavimento, lato lungo parallelo alla porta chiusa. ');
   r.dxf.cfgLabel=r.dxfName+' - CONFIGURAZIONE '+i;
-  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, larga 120 cm':'');
+  r.dxf.note='Doccia: '+TILES[c.doccia].n+' 60x120 - Pareti: '+TILES[c.pareti].n+' 60x120 - Pavimento: '+TILES[c.pav].n+' 60x120'+(c.strip?' - Striscia dietro lo specchio: '+TILES[c.doccia].n+' 60x120 in verticale, una fila larga 60 cm':'');
 }
 /* castagno massello: venatura procedurale lungo la tavola (1.2 x 0.6 m), con una fiammatura ad anelli allungati */
 function castagnoMat(){return memo('castagno',()=>{
